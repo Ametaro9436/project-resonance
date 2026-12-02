@@ -10,7 +10,7 @@
 
 **From beginners to professionals. One community. One project.**
 
-[English](#english) · [日本語](#japanese)
+[English](https://github.com/Ametaro9436/project-resonance/blob/main/README.md#english) · [日本語](https://github.com/Ametaro9436/project-resonance/blob/main/README.md#japanese)
 
 </div>
 
