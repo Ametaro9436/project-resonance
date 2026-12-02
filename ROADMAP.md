@@ -1,5 +1,9 @@
 # Tonexa — Roadmap
 
+[English](https://github.com/Ametaro9436/project-resonance/blob/main/ROADMAP.md#english) · [日本語](https://github.com/Ametaro9436/project-resonance/blob/main/ROADMAP.md#japanese)
+
+<a id="english"></a>
+
 All phases are shared from Phase 1. These are directions, not delivery dates or guarantees. Priorities may change with community feedback, feasibility and safety. See [VISION.md](VISION.md).
 
 ## Phase 1 — Foundation (current)
@@ -20,6 +24,8 @@ All phases are shared from Phase 1. These are directions, not delivery dates or 
 ## Phase 4 — Expansion
 - Consider Google Play distribution after readiness review.
 - Expand languages, device coverage and accessibility; explore additional platforms.
+
+<a id="japanese"></a>
 
 ## 日本語
 

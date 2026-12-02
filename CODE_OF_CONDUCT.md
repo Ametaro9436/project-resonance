@@ -1,5 +1,9 @@
 # Code of Conduct / 行動規範
 
+[English](https://github.com/Ametaro9436/project-resonance/blob/main/CODE_OF_CONDUCT.md#english) · [日本語](https://github.com/Ametaro9436/project-resonance/blob/main/CODE_OF_CONDUCT.md#japanese)
+
+<a id="english"></a>
+
 ## English
 
 Tonexa aims to be a welcoming learning and development community.
@@ -21,6 +25,8 @@ when available. Do not retaliate against people who raise concerns.
 For now, use GitHub's reporting tools for abuse and flag non-sensitive project
 conduct concerns to maintainers. Do not post sensitive reports publicly.
 A dedicated confidential reporting process is needed before public launch.
+
+<a id="japanese"></a>
 
 ## 日本語
 

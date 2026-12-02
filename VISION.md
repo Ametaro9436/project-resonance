@@ -4,6 +4,10 @@
 
 **Make it yours.**
 
+[English](https://github.com/Ametaro9436/project-resonance/blob/main/VISION.md#english) · [日本語](https://github.com/Ametaro9436/project-resonance/blob/main/VISION.md#japanese)
+
+<a id="english"></a>
+
 Tonexa aims to be a music player whose appearance, controls and extensions can be shaped by its users, from beginners to professionals.
 
 - Freedom: let users choose appearance, controls and optional features.
@@ -13,6 +17,8 @@ Tonexa aims to be a music player whose appearance, controls and extensions can b
 - Modularity: separate playback, presentation, preferences and future extensions; keep cross-platform possibilities open.
 
 The initial GitHub release is a foundation for collaboration, not a promise of feature completeness. Future ideas are proposals, not guarantees. See [ROADMAP.md](ROADMAP.md).
+
+<a id="japanese"></a>
 
 ## 日本語
 

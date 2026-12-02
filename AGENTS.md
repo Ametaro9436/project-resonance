@@ -4,7 +4,7 @@ This file is a shared guide for anyone who develops Tonexa with the help of an A
 
 You do **not** need an AI to contribute. People who work without AI are equally welcome, and every contribution is reviewed by the same quality, security and licensing standards. If you use AI, you remain responsible for what you submit: understand it, test it, and be able to explain it. AI is here to help you learn and build — not to replace your understanding.
 
-[English](#english) · [日本語](#japanese)
+[English](https://github.com/Ametaro9436/project-resonance/blob/main/AGENTS.md#english) · [日本語](https://github.com/Ametaro9436/project-resonance/blob/main/AGENTS.md#japanese)
 
 ---
 

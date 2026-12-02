@@ -2,7 +2,9 @@
 
 **From beginners to professionals. One community. One project.**
 
-[English](#english) · [日本語](#日本語)
+[English](https://github.com/Ametaro9436/project-resonance/blob/main/CONTRIBUTING.md#english) · [日本語](https://github.com/Ametaro9436/project-resonance/blob/main/CONTRIBUTING.md#japanese)
+
+<a id="english"></a>
 
 ## English
 
@@ -68,6 +70,8 @@ under applicable licenses; do not imply official endorsement.
 All types of contributions matter. Credit is opt-in; use a chosen public
 handle or remain anonymous. See [CONTRIBUTORS.md](CONTRIBUTORS.md).
 Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+<a id="japanese"></a>
 
 ## 日本語
 
