@@ -1,0 +1,175 @@
+Tonexa — Project Resonance
+Third-party license review (pre-release; incomplete)
+
+Vendored source retains its original license and copyright notices:
+  third_party/audio_service/LICENSE (MIT)
+  third_party/on_audio_query_plus_android/LICENSE (BSD 3-Clause)
+
+Modified vendored plugins (Tonexa-local modifications; not upstream)
+---------------------------------------------------------------------
+The two vendored plugins below are modified copies of the upstream
+pub.dev packages. The original license and copyright notices are
+retained in third_party/<name>/LICENSE. Muse's phase-4 comparison reported the listed source changes;
+other shared files matched the upstream archives before the addition
+of VENDORED-NOTES.md. See those notes for omitted or local-only files. The modifications were introduced by
+Tonexa; the introducing commit has not been identified (see the
+modification record in the audit evidence).
+
+1. audio_service 0.18.19 (MIT)
+   Upstream package: https://pub.dev/packages/audio_service/versions/0.18.19
+   Upstream archive: https://pub.dev/api/archives/audio_service-0.18.19.tar.gz
+   Archive SHA-256: 95f3267f3449eb5cf71c8fcf1d556f57af1e898e2dc5815fb168d1843653edb7
+   Repository: https://github.com/ryanheise/audio_service/tree/minor/audio_service
+   License: third_party/audio_service/LICENSE (MIT)
+   Copyright (c) 2018-2021 Ryan Heise and the project contributors.
+   Modified file: android/src/main/java/com/ryanheise/audioservice/AudioService.java
+   Modification (Tonexa-local, not upstream):
+   - Diagnostic logging (Log.d "MusicMediaDiag") added in onPlay, onPause,
+     onSkipToNext, onSkipToPrevious and onMediaButtonEvent.
+   - Media-button handling change: within 100 ms after KEYCODE_MEDIA_NEXT
+     or KEYCODE_MEDIA_PREVIOUS, KEYCODE_MEDIA_PLAY is suppressed
+     (logged as SUPPRESSED_PLAY_AFTER_SKIP); KEYCODE_MEDIA_PAUSE calls
+     onPause() directly.
+   - No change to the license text or copyright notice.
+
+2. on_audio_query_plus_android 1.3.0 (BSD 3-Clause)
+   Upstream package: https://pub.dev/packages/on_audio_query_plus_android/versions/1.3.0
+   Upstream archive: https://pub.dev/api/archives/on_audio_query_plus_android-1.3.0.tar.gz
+   Archive SHA-256: af4d8115c2e9b083da9d9a0b454397a88b9f0bf57b1eaebb0ae3e4b501c5599b
+   Homepage: https://github.com/TalebRafiepour/on_audio_query/tree/main/packages/on_audio_query_plus_android
+   License: third_party/on_audio_query_plus_android/LICENSE (BSD 3-Clause)
+   Copyright (c) 2022, Lucas Josino
+   Modified file: android/src/main/kotlin/com/lucasjosino/on_audio_query/controllers/PermissionController.kt
+   Modification (Tonexa-local, not upstream):
+   - On Android 13 (TIRAMISU) and above, Manifest.permission.READ_MEDIA_IMAGES
+     was removed from the permission array; only READ_MEDIA_AUDIO is requested.
+   - The shouldShowRequestPermissionRationale check was generalized from
+     permissions[0] || permissions[1] to permissions.any { ... }.
+   - No change to the license text or copyright notice.
+
+
+Dart dependencies are resolved using pubspec.lock. Flutter's license viewer
+provides the registered package notices; it is not a complete Android
+binary distribution notice inventory.
+
+Android runtime review includes AndroidX, Media3, Kotlin, Kotlin coroutines,
+Guava, Okio, ReLinker and Flutter engine artifacts. Exact artifact notices,
+embedded third-party materials and redistribution requirements must be
+verified before APK distribution. Linux-only dependencies must be assessed
+for the applicable distribution target.
+
+This inventory is not a substitute for original license texts. Preserve
+all applicable notices and do not distribute a release until review is complete.
+
+Android pre-release evidence (2026-11-28)
+-----------------------------------------
+The releaseRuntimeClasspath report identifies:
+  com.google.guava:guava:33.0.0-android
+  com.google.guava:failureaccess:1.0.2
+  com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava
+The extracted Gradle cache notices contain Guava 32.0.1-jre and
+33.3.1-jre, not the resolved Android version. Do not substitute those
+notices for version-specific evidence. Guava-family license texts and
+applicable attribution notices remain open review items.
+
+Debug APK inspection found assets/flutter_assets/NOTICES.Z and six
+AndroidX license files. Release APK contents must be checked separately.
+The cache extraction did not inspect nested archives; missing notices
+must be checked against the resolved artifacts and upstream distributions.
+This review is incomplete and does not authorize distribution.
+
+Guava artifact follow-up (2026-11-28)
+------------------------------------
+The supplied guava-33.0.0-android.jar passed ZIP integrity checks.
+Its manifest declares Bundle-Version 33.0.0.android and Bundle-License
+http://www.apache.org/licenses/LICENSE-2.0.txt (Apache-2.0).
+Both the binary and sources JAR passed ZIP integrity checks; neither
+contains a standalone LICENSE, NOTICE or COPYRIGHT entry by filename.
+The manifest confirms the declared license, not the complete attribution
+inventory or artifact provenance. Upstream notices, FailureAccess and
+ListenableFuture evidence, and release APK verification remain open.
+
+Guava-family license declaration review (2026-11-28)
+---------------------------------------------------
+The supplied upstream Guava LICENSE text identifies Apache License 2.0.
+The supplied Maven POMs for failureaccess:1.0.2 and
+listenablefuture:9999.0-empty-to-avoid-conflict-with-guava both reference
+com.google.guava:guava-parent:26.0-android. The supplied parent POM
+explicitly declares Apache License 2.0. The listenablefuture POM describes
+an empty artifact intended to avoid duplicate classes.
+Evidence locations:
+  https://raw.githubusercontent.com/google/guava/v33.0.0/LICENSE
+  https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.pom
+  https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.pom
+  https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/26.0-android/guava-parent-26.0-android.pom
+The uploaded copies were inspected locally; independent upstream provenance
+verification, applicable copyright and NOTICE texts, and release APK
+verification remain pending. License declarations alone do not complete
+redistribution compliance.
+
+Consolidated supplied-evidence review (2026-11-28)
+-------------------------------------------------
+Parsed the supplied Dart license report: 121 package sections, 118 with
+license text and three marked LICENSE NOT FOUND (flutter_localizations,
+flutter_test, flutter_web_plugins). Check SDK-level licensing for these.
+117 package names appear as exact lines in the supplied debug APK notice
+text; this is a name match, not proof of complete attribution. The other
+four are the three SDK packages above and sky_engine. The dbus package
+contains MPL-2.0 text; verify target inclusion and source availability
+obligations before distributing applicable binaries.
+
+Parsed the supplied releaseRuntimeClasspath tree, normalizing version
+arrows and excluding constraint-only lines: 111 distinct external module
+coordinates, including metadata/platform modules, not necessarily 111
+shipped binaries. The cache notice report contains 364 extracted entries;
+28 runtime coordinates match an extracted archive's group/artifact/version.
+The remaining 83 have no exact match in that report. This does not establish
+absence of licenses or a violation: variant aliases, BOMs, nested archives,
+and incomplete cache contents must be resolved against actual artifacts.
+
+Rechecked supplied Guava binary and sources ZIP integrity (1971 and 639
+entries), manifest and POM parent declarations. The source archive includes
+Apache-licensed files, public-domain declarations and a copyright-only
+header in Fingerprint2011.java. Preserve applicable upstream attribution;
+do not infer that every file has an identical header. No independent
+provenance verification was performed.
+
+Next evidence: resolve actual release artifact files (rather than scanning
+all cached versions), extract nested archive notices and verify upstream
+texts for gaps, distinguish metadata-only and non-target dependencies,
+then package applicable original texts and verify the final release APK.
+The supplied debug APK notice text is not a release APK inspection.
+The Android POM cache-wide report is not available in this review session.
+No original notices are added by this inventory update. Release remains
+blocked pending completion of the attribution and distribution review.
+
+Resolved external release artifact report (audit v0.4)
+------------------------------------------------------
+The supplied ZIP passed ZIP integrity verification. Its inventory contains
+93 external artifacts, all with cached POMs; 28 have notice entries and
+65 have none recorded. Parsing the first supplied POM for each artifact
+found 85 Apache-2.0 declarations, one BSD-3-Clause declaration and seven
+without direct license declarations. The seven are Guava, FailureAccess,
+ListenableFuture and four Flutter engine/embedding artifacts. The separate
+supplied FailureAccess and ListenableFuture POMs both reference parent
+26.0-android. These declarations are not a complete attribution review.
+Local plugin projects, parent POM chains, upstream notice texts, SDK
+licenses and final release APK contents still require verification.
+The ZIP and raw cached POMs are not committed by this update.
+
+AndroidX DataStore external protobuf attribution (2026-11-29)
+------------------------------------------------------------
+Component: androidx.datastore:datastore-preferences-external-protobuf:1.2.1
+Upstream: com.google.protobuf:protobuf-javalite:4.28.2 (protobuf v28.2)
+License: BSD-3-Clause
+Copyright 2008 Google Inc.  All rights reserved.
+Original upstream license: licenses/android/protobuf-javalite-4.28.2-LICENSE.txt
+Source: https://github.com/protocolbuffers/protobuf/blob/v28.2/LICENSE
+The saved license blob matches upstream 19b305b00060a774a9180fb916c14b49edb2008f.
+The supplied AndroidX catalog at commit 03aea68c431abd3fa436e9f8fa9b9cda12f18334
+maps protobufLite to protobuf-javalite and protobuf to 4.28.2.
+The repackage build configuration is supported by an external research report;
+independent retrieval of that configuration and final binary attribution review
+remain pending. Preserve all applicable AndroidX notices separately. Include the
+complete upstream license and copyright in the distributed notices. This entry
+is preliminary and does not authorize release.

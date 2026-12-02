@@ -1,0 +1,49 @@
+name: my_music_player
+description: "Tonexa — Project Resonance, a community-driven Android music player."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  audio_session: ^0.2.4
+  audio_service: ^0.18.19
+  cupertino_icons: ^1.0.8
+  just_audio: ^0.10.6
+  file_picker: ^13.3.0
+  on_audio_query_pluse: ^3.0.7
+  path_provider: ^2.1.6
+  sqflite: ^2.4.2
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  share_plus: ^13.3.1
+  flutter_launcher_icons: ^0.13.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  image_path: "assets/branding/icons/app_icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#F5F2FC"
+  adaptive_icon_foreground: "assets/branding/icons/app_icon_foreground.png"
+  adaptive_icon_foreground_inset: 0
+
+dependency_overrides:
+  on_audio_query_plus_android:
+    path: third_party/on_audio_query_plus_android
+  audio_service:
+    path: third_party/audio_service
