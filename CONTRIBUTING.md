@@ -48,6 +48,7 @@ GitHub Copilot and Gemini. The same review standards apply regardless of
 the tools used. Understand and verify your submission, test it, and respect
 privacy, security, copyright and licenses. Describe significant AI-generated
 changes in the pull request; never upload secrets or private data to AI tools.
+A ready-made guidance file for AI assistants is available as [AGENTS.md](AGENTS.md), including a copy-paste starter prompt for your first session.
 
 ### Governance and licensing
 
@@ -110,6 +111,7 @@ ChatGPT、GitHub Copilot、Geminiなどを使った開発・学習を歓迎し�
 利用の有無で評価を変えず、同じ品質基準でレビューします。
 提出内容を理解・検証し、AIによる大きな変更はPRに記載してください。
 機密情報をAIに送信せず、著作権・ライセンス・安全性を尊重してください。
+AI向けの指導書として [AGENTS.md](AGENTS.md) を用意しています。最初のセッション用のスタータープロンプト（コピー＆ペースト用）も含まれています。
 
 ### 運営とライセンス
 

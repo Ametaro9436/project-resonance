@@ -64,6 +64,7 @@ You do not have to be a programmer to take part.
 - **Report a bug or suggest a feature:** open an [Issue](https://github.com/Ametaro9436/project-resonance/issues).
 - **Talk with us:** join the [Discussions](https://github.com/Ametaro9436/project-resonance/discussions) — ideas, questions and listening impressions are welcome.
 - **Test and share feedback:** try the release on your device and tell us what worked and what did not.
+- **Develop with your AI assistant:** hand [AGENTS.md](AGENTS.md) to your AI (ChatGPT, Codex, Gemini, Copilot, …). It explains Tonexa's principles and rules, and includes a starter prompt for beginners.
 
 The source code of this release is published in this repository. Development continues in a separate workspace, and the verified source of each release will be published here. Issues, discussions and feedback are open ways to shape Tonexa — and they genuinely count as contributions. A pull-request workflow for code contributions is being prepared.
 
@@ -127,6 +128,7 @@ Tonexa is an **independent community project**, not an official Google or Pixel 
 - **不具合報告・機能提案:** [Issues](https://github.com/Ametaro9436/project-resonance/issues) からどうぞ。
 - **意見交換:** [Discussions](https://github.com/Ametaro9436/project-resonance/discussions) で、アイデア、質問、聴いてみた感想などを歓迎します。
 - **動作確認と感想:** リリースを端末で試して、動いたこと・困ったことを教えてください。
+- **AIと一緒に開発する:** [AGENTS.md](AGENTS.md) をお使いのAI（ChatGPT、Codex、Gemini、Copilot など）に読み込ませてください。Tonexaの理念とルール、初心者向けのスタータープロンプトが書かれています。
 
 このリリースのソースコードは、このリポジトリで公開しています。開発は別の場所で続け、各リリースの検証済みソースをここに公開していきます。Issue、Discussions、感想が Tonexa を作る力になります。それも正真正銘の貢献です。コードでの貢献（Pull Request）の受け付け方法は準備中です。
 
