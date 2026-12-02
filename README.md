@@ -65,7 +65,7 @@ You do not have to be a programmer to take part.
 - **Talk with us:** join the [Discussions](https://github.com/Ametaro9436/project-resonance/discussions) — ideas, questions and listening impressions are welcome.
 - **Test and share feedback:** try the release on your device and tell us what worked and what did not.
 
-Publication of the source code is being prepared in stages, with license and security checks first; pull-request contributions will open after that. Until then, issues, discussions and feedback are the way to shape Tonexa — and they genuinely count as contributions.
+The source code of this release is published in this repository. Development continues in a separate workspace, and the verified source of each release will be published here. Issues, discussions and feedback are open ways to shape Tonexa — and they genuinely count as contributions. A pull-request workflow for code contributions is being prepared.
 
 ### Status
 
@@ -128,7 +128,7 @@ Tonexa is an **independent community project**, not an official Google or Pixel 
 - **意見交換:** [Discussions](https://github.com/Ametaro9436/project-resonance/discussions) で、アイデア、質問、聴いてみた感想などを歓迎します。
 - **動作確認と感想:** リリースを端末で試して、動いたこと・困ったことを教えてください。
 
-ソースコードの公開は、ライセンスと安全性の確認を行いながら段階的に準備中です。Pull Request での貢献受付はその後になります。それまでは Issue、Discussions、感想が Tonexa を作る力になります。それも正真正銘の貢献です。
+このリリースのソースコードは、このリポジトリで公開しています。開発は別の場所で続け、各リリースの検証済みソースをここに公開していきます。Issue、Discussions、感想が Tonexa を作る力になります。それも正真正銘の貢献です。コードでの貢献（Pull Request）の受け付け方法は準備中です。
 
 ### 現在の状況
 
