@@ -22,9 +22,18 @@
 
 ### What is Tonexa?
 
-**Tonexa** is a community-driven music player for Android, built with Flutter. Its name combines **Tone** (the character of sound) with **Nexus** (connection), with a nod to the Android devices that preceded Google Pixel. Tonexa is **not limited to Pixel devices**.
+**Tonexa** is a music player for Android, built with Flutter. Its name combines **Tone** (the character of sound) with **Nexus** (connection), with a nod to the Android devices that preceded Google Pixel. Tonexa is **not limited to Pixel devices**.
 
-This repository is the official download page for Tonexa releases. Development takes place in a separate workspace; releases here are the verified builds.
+But Tonexa is not just an app distributed by a developer. **Project Resonance** is an open-source project to build this player *together* — with beginners and professionals, programmers and non-programmers, from all over the world.
+
+### Why we are building Tonexa
+
+- **Make it yours.** Everyone listens differently. Appearance, controls and optional features should be choices the user makes, not decisions imposed by the developer.
+- **Everyone can contribute.** Writing code is only one way to help. Testing, translation, design, documentation, ideas and feedback all move the project forward. Experience and titles do not decide the value of a contribution; shared quality standards do.
+- **Pure music.** The official app aims to stay free, without ads or unnecessary distractions.
+- **Trust first.** Reliable playback, security, privacy and license compliance come before speed. Tonexa's project-owned code is under the Apache License 2.0, in the spirit of open platforms such as AOSP.
+
+See [VISION.md](VISION.md) for the full vision and [ROADMAP.md](ROADMAP.md) for the phased plan (Phases 1–4, shared openly from the start; directions, not promises).
 
 ### Download
 
@@ -46,9 +55,21 @@ To install, download the APK on your Android device and open it. Android may ask
 
 Tonexa plays music stored on your device. It does not provide music downloading or an online lyrics service.
 
+Planned directions include selectable UI modes (Original / Simple / Advanced) on a shared playback core, customizable Quick Tools and gestures, and a future plugin ecosystem — see the [roadmap](ROADMAP.md).
+
+### Join the project
+
+You do not have to be a programmer to take part.
+
+- **Report a bug or suggest a feature:** open an [Issue](https://github.com/Ametaro9436/project-resonance/issues).
+- **Talk with us:** join the [Discussions](https://github.com/Ametaro9436/project-resonance/discussions) — ideas, questions and listening impressions are welcome.
+- **Test and share feedback:** try the release on your device and tell us what worked and what did not.
+
+Publication of the source code is being prepared in stages, with license and security checks first; pull-request contributions will open after that. Until then, issues, discussions and feedback are the way to shape Tonexa — and they genuinely count as contributions.
+
 ### Status
 
-Early release. Features and stability will improve step by step. Google Play distribution is not available yet and may be considered in the future.
+Phase 1 (Foundation): early release v1.0.0 is out. Features and stability will improve step by step. Google Play distribution is not available yet and may be considered in a later phase.
 
 ### Licensing
 
@@ -66,7 +87,16 @@ Tonexa is an **independent community project**, not an official Google or Pixel 
 
 **Tonexa（トネクサ）** は、Flutterで開発されたAndroid向け音楽プレーヤーです。名前は **Tone（音色）** と **Nexus（つながり）** に由来し、Pixel以前のNexusシリーズへのオマージュも込めています。**Pixel専用アプリではありません**。
 
-このリポジトリは Tonexa の公式ダウンロードページです。開発は別の場所で行われ、ここには検証済みのリリースだけを置きます。
+ただし Tonexa は、開発者が完成品を配布するだけのアプリではありません。**Project Resonance** は、初心者からプロまで、プログラミングができる人もできない人も、世界中の人が参加して一緒に作り上げていくオープンソースプロジェクトです。
+
+### なぜTonexaを作るのか
+
+- **Make it yours（あなたのものに）。** 音楽の聴き方は人それぞれです。見た目、操作方法、追加機能は、開発者が一方的に決めるのではなく、ユーザー自身が選べるべきだと考えます。
+- **誰もが参加できる。** コードを書くことだけが貢献ではありません。動作確認、翻訳、デザイン、ドキュメント、アイデア、感想もプロジェクトを前に進めます。経験や肩書で貢献の価値を決めず、共通の品質基準を大切にします。
+- **Pure Music。** 公式版は無料・広告なしを目標にします。
+- **信頼を第一に。** 再生の信頼性、安全性、プライバシー、ライセンス遵守を、開発速度より優先します。プロジェクトが権利を有するコードには、AOSP のようなオープンプラットフォームの考え方を参考に Apache License 2.0 を採用します。
+
+理念の全文は [VISION.md](VISION.md)、段階的な計画は [ROADMAP.md](ROADMAP.md) を参照してください（Phase 1〜4を最初から公開します。構想であり、実装の確約ではありません）。
 
 ### ダウンロード
 
@@ -88,9 +118,21 @@ Tonexa is an **independent community project**, not an official Google or Pixel 
 
 端末に保存された楽曲を再生するアプリです。楽曲ダウンロード機能やオンライン歌詞検索サービスはありません。
 
+今後の構想として、共通の再生基盤のうえで選べる UI モード（Original / Simple / Advanced）、カスタマイズできる Quick Tools やジェスチャー、将来のプラグイン機構などがあります。詳細は[ロードマップ](ROADMAP.md)へ。
+
+### プロジェクトへの参加
+
+プログラミングができなくても参加できます。
+
+- **不具合報告・機能提案:** [Issues](https://github.com/Ametaro9436/project-resonance/issues) からどうぞ。
+- **意見交換:** [Discussions](https://github.com/Ametaro9436/project-resonance/discussions) で、アイデア、質問、聴いてみた感想などを歓迎します。
+- **動作確認と感想:** リリースを端末で試して、動いたこと・困ったことを教えてください。
+
+ソースコードの公開は、ライセンスと安全性の確認を行いながら段階的に準備中です。Pull Request での貢献受付はその後になります。それまでは Issue、Discussions、感想が Tonexa を作る力になります。それも正真正銘の貢献です。
+
 ### 現在の状況
 
-早期リリースです。機能と安定性は少しずつ改善していきます。Google Play での配布はまだ行っておらず、将来検討します。
+Phase 1（基盤）の段階で、早期リリース v1.0.0 を公開済みです。機能と安定性は少しずつ改善していきます。Google Play での配布はまだ行っておらず、将来の Phase で検討します。
 
 ### ライセンス
 
@@ -105,5 +147,7 @@ Tonexa は Google とは無関係の独立したコミュニティプロジェ�
 **Born on Pixel. Built by the Community. Made for Music.**
 
 **Learn. Create. Share. Grow.**
+
+**Make it yours.**
 
 </div>
