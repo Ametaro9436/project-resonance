@@ -30,6 +30,7 @@ But Tonexa is not just an app distributed by a developer. **Project Resonance** 
 
 - **Make it yours.** Everyone listens differently. Appearance, controls and optional features should be choices the user makes, not decisions imposed by the developer.
 - **Everyone can contribute.** Writing code is only one way to help. Testing, translation, design, documentation, ideas and feedback all move the project forward. Experience and titles do not decide the value of a contribution; shared quality standards do.
+- **The freedom to create, not just to use.** Tonexa also aims to let anyone build their own plugins, not only use them. A shared plugin API, developer guides, sample code and AI guidance are planned, so people can turn their own ideas into extensions with help from AI and the community, whatever their programming experience. This is a future vision, not a feature of the current release.
 - **Pure music.** The official app aims to stay free, without ads or unnecessary distractions.
 - **Trust first.** Reliable playback, security, privacy and license compliance come before speed. Tonexa's project-owned code is under the Apache License 2.0, in the spirit of open platforms such as AOSP.
 
@@ -94,6 +95,7 @@ Tonexa is an **independent community project**, not an official Google or Pixel 
 
 - **Make it yours（あなたのものに）。** 音楽の聴き方は人それぞれです。見た目、操作方法、追加機能は、開発者が一方的に決めるのではなく、ユーザー自身が選べるべきだと考えます。
 - **誰もが参加できる。** コードを書くことだけが貢献ではありません。動作確認、翻訳、デザイン、ドキュメント、アイデア、感想もプロジェクトを前に進めます。経験や肩書で貢献の価値を決めず、共通の品質基準を大切にします。
+- **使う自由だけでなく、作る自由も。** Tonexaは、プラグインを使うだけでなく、誰もが自分のプラグインを作れることも目指します。共通のプラグインAPI、開発ガイド、サンプルコード、AI向け指導書を将来的に整備し、プログラミング経験の有無にかかわらず、AIやコミュニティの力を借りながら自分のアイデアを拡張機能として形にできる環境を作ります。これは将来構想であり、現在のリリースの機能ではありません。
 - **Pure Music。** 公式版は無料・広告なしを目標にします。
 - **信頼を第一に。** 再生の信頼性、安全性、プライバシー、ライセンス遵守を、開発速度より優先します。プロジェクトが権利を有するコードには、AOSP のようなオープンプラットフォームの考え方を参考に Apache License 2.0 を採用します。
 

@@ -20,6 +20,7 @@ All phases are shared from Phase 1. These are directions, not delivery dates or 
 ## Phase 3 — Ecosystem
 - Explore a modular plugin architecture, community themes, DSP and audio features.
 - Explore cloud audio and extension interfaces, subject to security, privacy and feasibility review.
+- Build an open plugin ecosystem: a shared plugin API, developer guide, sample code and AI guidance, so anyone — beginner to professional, with or without programming experience — can create and share plugins, not just use them.
 
 ## Phase 4 — Expansion
 - Consider Google Play distribution after readiness review.
@@ -45,6 +46,7 @@ All phases are shared from Phase 1. These are directions, not delivery dates or 
 ### Phase 3 — 拡張
 - プラグイン機構、コミュニティ製テーマ、DSP・音質機能の検討。
 - クラウド音源、拡張仕様の検討。安全性・プライバシー・実現性を評価する。
+- 開かれたプラグイン開発の基盤：共通のプラグインAPI、開発ガイド、サンプルコード、AI向け指導書を整備し、初心者からプロまで、プログラミング経験の有無にかかわらず、プラグインを使うだけでなく作って共有できるようにします。
 
 ### Phase 4 — 普及
 - 準備状況を確認した上でGoogle Play配信を検討。
