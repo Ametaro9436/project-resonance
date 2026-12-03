@@ -10,7 +10,7 @@
 
 **From beginners to professionals. One community. One project.**
 
-[English](README.ja.md) · 日本語
+[English](README.md) · 日本語
 
 </div>
 
