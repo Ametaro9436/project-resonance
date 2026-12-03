@@ -10,7 +10,7 @@
 
 **From beginners to professionals. One community. One project.**
 
-[English](README.md) · 日本語
+[English](README.ja.md) · 日本語
 
 </div>
 
@@ -30,7 +30,7 @@
 - **Pure Music。** 公式版は無料・広告なしを目標にします。
 - **信頼を第一に。** 再生の信頼性、安全性、プライバシー、ライセンス遵守を、開発速度より優先します。プロジェクトが権利を有するコードには、AOSP のようなオープンプラットフォームの考え方を参考に Apache License 2.0 を採用します。
 
-理念の全文は [VISION.md](VISION.md)、段階的な計画は [ROADMAP.md](ROADMAP.md) を参照してください（Phase 1〜4を最初から公開します。構想であり、実装の確約ではありません）。
+理念の全文は [VISION.md](VISION.ja.md)、段階的な計画は [ROADMAP.md](ROADMAP.ja.md) を参照してください（Phase 1〜4を最初から公開します。構想であり、実装の確約ではありません）。
 
 ### ダウンロード
 
@@ -52,7 +52,7 @@
 
 端末に保存された楽曲を再生するアプリです。楽曲ダウンロード機能やオンライン歌詞検索サービスはありません。
 
-今後の構想として、共通の再生基盤のうえで選べる UI モード（Original / Simple / Advanced）、カスタマイズできる Quick Tools やジェスチャー、将来のプラグイン機構などがあります。詳細は[ロードマップ](ROADMAP.md)へ。
+今後の構想として、共通の再生基盤のうえで選べる UI モード（Original / Simple / Advanced）、カスタマイズできる Quick Tools やジェスチャー、将来のプラグイン機構などがあります。詳細は[ロードマップ](ROADMAP.ja.md)へ。
 
 ### プロジェクトへの参加
 
@@ -61,7 +61,7 @@
 - **不具合報告・機能提案:** [Issues](https://github.com/Ametaro9436/project-resonance/issues) からどうぞ。
 - **意見交換:** [Discussions](https://github.com/Ametaro9436/project-resonance/discussions) で、アイデア、質問、聴いてみた感想などを歓迎します。
 - **動作確認と感想:** リリースを端末で試して、動いたこと・困ったことを教えてください。
-- **AIと一緒に開発する:** [AGENTS.md](AGENTS.md) をお使いのAI（ChatGPT、Codex、Gemini、Copilot など）に読み込ませてください。Tonexaの理念とルール、初心者向けのスタータープロンプトが書かれています。
+- **AIと一緒に開発する:** [AGENTS.md](AGENTS.ja.md) をお使いのAI（ChatGPT、Codex、Gemini、Copilot など）に読み込ませてください。Tonexaの理念とルール、初心者向けのスタータープロンプトが書かれています。
 
 このリリースのソースコードは、このリポジトリで公開しています。開発は別の場所で続け、各リリースの検証済みソースをここに公開していきます。Issue、Discussions、感想が Tonexa を作る力になります。それも正真正銘の貢献です。コードでの貢献（Pull Request）の受け付け方法は準備中です。
 
