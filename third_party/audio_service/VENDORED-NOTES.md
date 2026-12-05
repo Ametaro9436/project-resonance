@@ -60,3 +60,9 @@ One press toggles playback, two skip forward, and three skip back immediately
 on the third press. Repeats and key-up events do not count. The service cancels
 pending confirmation on destruction. Dedicated transport keys retain their
 existing paths, including notification bypass keys and PLAY suppression.
+
+## Android notification artwork (track-ae)
+
+`AudioServicePlugin.java` processes incoming MediaItem updates in order on a
+shared background executor. This prevents artwork decode for an older item
+from overtaking the metadata update for a newer item.

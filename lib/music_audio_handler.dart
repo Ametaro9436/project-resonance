@@ -7,19 +7,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'local_music_library.dart';
 import 'diagnostic_logger.dart';
+import 'notification_artwork.dart';
 
 class MusicAudioHandler extends BaseAudioHandler {
   static const bool androidStopForegroundOnPause = false;
 
   final AudioPlayer _player = AudioPlayer();
   final DiagnosticLogger _diagnosticLogger = DiagnosticLogger();
+  final NotificationArtwork? _artwork = !kIsWeb && Platform.isAndroid
+      ? NotificationArtwork()
+      : null;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   final Stopwatch _diagnosticClock = Stopwatch()..start();
   final Random _random = Random();
 
+  int? _publishedArtworkRevision;
   List<MediaItem> _queue = [];
   List<MediaItem>? _queueBeforeShuffle;
   final Map<String, String> _filePaths = {};
@@ -128,7 +134,7 @@ class MusicAudioHandler extends BaseAudioHandler {
       _shuffleEnabled = data['shuffle'] == true && _queueBeforeShuffle != null;
       _repeatMode = data['repeat'] == 'one' ? AudioServiceRepeatMode.one :
           data['repeat'] == 'none' ? AudioServiceRepeatMode.none : AudioServiceRepeatMode.all;
-      queue.add(List<MediaItem>.unmodifiable(_queue));
+      _publishQueue();
       await _loadQueueIndex(index, source: 'resumeRestore', autoplay: false);
       final position = data['position'];
       final duration = _player.duration;
@@ -145,6 +151,7 @@ class MusicAudioHandler extends BaseAudioHandler {
       _queueIndex = 0;
       _shuffleEnabled = false;
       queue.add([]);
+      _artwork?.select(null, (_) {});
       mediaItem.add(null);
       _publishPlaybackState();
       _diagnosticLogger.log('RESUME_RESTORE_FAILED', fields: {'errorType': error.runtimeType.toString()});
@@ -364,7 +371,7 @@ class MusicAudioHandler extends BaseAudioHandler {
     () async {
       final currentId = _currentItem?.id;
       _queue = List<MediaItem>.from(queue);
-      this.queue.add(List<MediaItem>.unmodifiable(_queue));
+      _publishQueue();
       _queueIndex = currentId == null
           ? -1
           : _queue.indexWhere((item) => item.id == currentId);
@@ -435,7 +442,7 @@ class MusicAudioHandler extends BaseAudioHandler {
             final originalIndex = original.indexWhere((item) => item.id == currentId);
             original.insertAll(next && originalIndex >= 0 ? originalIndex + 1 : original.length, additions);
           }
-          queue.add(List<MediaItem>.unmodifiable(_queue));
+          _publishQueue();
           if (wasEmpty) {
             await _loadQueueIndex(0, source: 'appQueueAdd', autoplay: false);
           } else {
@@ -475,7 +482,7 @@ class MusicAudioHandler extends BaseAudioHandler {
           if (to == null && !next.any((item) => item.id == moved.id)) {
             _filePaths.remove(moved.id);
           }
-          queue.add(List<MediaItem>.unmodifiable(_queue));
+          _publishQueue();
           _publishPlaybackState();
           await saveResume();
           return true;
@@ -617,7 +624,7 @@ class MusicAudioHandler extends BaseAudioHandler {
     _filePaths
       ..clear()
       ..addAll(paths);
-    queue.add(List<MediaItem>.unmodifiable(_queue));
+    _publishQueue();
     _diagnosticLogger.log(
       'PLAY_SONG_START',
       fields: {
@@ -627,6 +634,32 @@ class MusicAudioHandler extends BaseAudioHandler {
       },
     );
     await _loadQueueIndex(selectedIndex, source: _lastCommandSource);
+  }
+
+  MediaItem _withArtwork(MediaItem item) {
+    final artwork = _artwork;
+    if (artwork == null) return item;
+    final uri = artwork.uriFor(item.id);
+    return item.artUri == uri ? item : item.copyWith(artUri: uri);
+  }
+
+  void _publishQueue() {
+    _publishedArtworkRevision = _artwork?.cacheRevision;
+    queue.add(List<MediaItem>.unmodifiable(
+      _artwork == null ? _queue : _queue.map(_withArtwork),
+    ));
+  }
+
+  void _publishTrack(MediaItem item) {
+    // Clear the previous track immediately, before any file I/O.
+    final artwork = _artwork;
+    mediaItem.add(artwork == null ? item : item.copyWith(artUri: null));
+    artwork?.select(item.id, (uri) {
+      final current = mediaItem.valueOrNull;
+      if (current == null || current.id != item.id) return;
+      if (current.artUri != uri) mediaItem.add(current.copyWith(artUri: uri));
+      if (_publishedArtworkRevision != artwork.cacheRevision) _publishQueue();
+    });
   }
 
   MediaItem _mediaItemFromMap(Map rawItem) {
@@ -685,7 +718,7 @@ class MusicAudioHandler extends BaseAudioHandler {
     if (_queue.isEmpty && _currentItem != null) {
       _queue = [_currentItem!];
       _filePaths.putIfAbsent(_currentItem!.id, () => '');
-      queue.add(List<MediaItem>.unmodifiable(_queue));
+      _publishQueue();
     }
 
     if (_player.processingState == ProcessingState.completed) {
@@ -823,7 +856,7 @@ class MusicAudioHandler extends BaseAudioHandler {
     _handledCurrentCompletion = true;
     _loadingTrack = true;
     _queueIndex = index;
-    mediaItem.add(item);
+    _publishTrack(item);
     _publishPlaybackState(processingState: AudioProcessingState.loading);
     _diagnosticLogger.log(
       'SET_AUDIO_SOURCE_START',
@@ -841,8 +874,8 @@ class MusicAudioHandler extends BaseAudioHandler {
       if (duration != null && duration != item.duration) {
         final updatedItem = item.copyWith(duration: duration);
         _queue[index] = updatedItem;
-        mediaItem.add(updatedItem);
-        queue.add(List<MediaItem>.unmodifiable(_queue));
+        mediaItem.add(updatedItem.copyWith(artUri: mediaItem.valueOrNull?.artUri));
+        _publishQueue();
       }
       _diagnosticLogger.log(
         'SET_AUDIO_SOURCE_COMPLETED',
@@ -1009,7 +1042,7 @@ class MusicAudioHandler extends BaseAudioHandler {
       _shuffleEnabled = false;
     }
 
-    queue.add(List<MediaItem>.unmodifiable(_queue));
+    _publishQueue();
     _publishPlaybackState();
     _diagnosticLogger.log(
       'SHUFFLE_STATE_CHANGED',

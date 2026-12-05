@@ -5,7 +5,6 @@ import 'core/local_music_source.dart';
 import 'library_search.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
-import 'dart:io';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:ui' show ImageFilter;
@@ -22,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'audio_info_analyzer.dart';
 import 'artwork_image_cache.dart';
+import 'now_playing_share_artwork.dart';
 import 'music_audio_handler.dart';
 import 'lyrics_panel.dart';
 import 'lyrics_editor_page.dart';
@@ -2833,13 +2833,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
         return;
       }
 
-      final tempDirectory = await Directory.systemTemp.createTemp(
-        'my_music_player_share_',
-      );
-      final artworkFile = File(
-        '${tempDirectory.path}/now_playing_artwork.jpg',
-      );
-      await artworkFile.writeAsBytes(artworkBytes, flush: true);
+      final artworkFile = await writeNowPlayingShareArtwork(artworkBytes);
 
       _diagnosticLogger.log(
         'X_SHARE_REQUESTED',

@@ -34,6 +34,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
 import io.flutter.embedding.android.FlutterActivity;
@@ -516,6 +517,8 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
 
     private static class AudioHandlerInterface implements MethodCallHandler, AudioService.ServiceListener {
         private static final int SILENCE_SAMPLE_RATE = 44100;
+        // A slow artwork decode must not overwrite metadata for a newer track.
+        private static final Executor metadataExecutor = Executors.newSingleThreadExecutor();
         public BinaryMessenger messenger;
         public MethodChannel channel;
         private AudioTrack silenceAudioTrack;
@@ -828,11 +831,14 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
                 Map<?, ?> args = (Map<?, ?>)call.arguments;
                 switch (call.method) {
                 case "setMediaItem": {
-                    Executors.newSingleThreadExecutor().execute(() -> {
+                    final AudioService service = AudioService.instance;
+                    metadataExecutor.execute(() -> {
                         try {
                             Map<?, ?> rawMediaItem = (Map<?, ?>)args.get("mediaItem");
                             MediaMetadataCompat mediaMetadata = createMediaMetadata(rawMediaItem);
-                            AudioService.instance.setMetadata(mediaMetadata);
+                            if (service != null && service == AudioService.instance) {
+                                service.setMetadata(mediaMetadata);
+                            }
                             handler.post(() -> result.success(null));
                         } catch (Exception e) {
                             handler.post(() -> {
