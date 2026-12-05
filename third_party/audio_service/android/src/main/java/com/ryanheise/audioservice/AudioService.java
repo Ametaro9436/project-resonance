@@ -359,6 +359,7 @@ public class AudioService extends MediaBrowserServiceCompat {
 
     @Override
     public void onDestroy() {
+        if (mediaSessionCallback != null) mediaSessionCallback.mediaClicks.cancel();
         super.onDestroy();
         if (listener != null) {
             listener.onDestroy();
@@ -851,6 +852,25 @@ public class AudioService extends MediaBrowserServiceCompat {
 
         private long lastDiagnosticSkipAt = -1L;
 
+        // Metadata updates clear the notification handler's queue. Keep click
+        // confirmation on a separate handler so those updates cannot cancel it.
+        private final Handler mediaClickHandler = new Handler(Looper.getMainLooper());
+        private final MediaButtonClickCounter mediaClicks = new MediaButtonClickCounter(
+                new MediaButtonClickCounter.Scheduler() {
+                    @Override
+                    public void postDelayed(Runnable callback, long delayMs) {
+                        mediaClickHandler.postDelayed(callback, delayMs);
+                    }
+
+                    @Override
+                    public void removeCallbacks(Runnable callback) {
+                        mediaClickHandler.removeCallbacks(callback);
+                    }
+                },
+                button -> {
+                    if (listener != null) listener.onClick(button);
+                });
+
         @Override
         public boolean onMediaButtonEvent(Intent mediaButtonEvent) {
             if (listener == null) return false;
@@ -887,6 +907,12 @@ android.util.Log.d("MusicMediaDiag",
 
                 if (key == KeyEvent.KEYCODE_MEDIA_PAUSE) {
                     onPause();
+                    return true;
+                }
+
+                if (key == KeyEvent.KEYCODE_HEADSETHOOK ||
+                        key == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                    mediaClicks.press(event.getRepeatCount());
                     return true;
                 }
 

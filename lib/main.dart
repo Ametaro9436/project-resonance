@@ -2779,7 +2779,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
         'X_SHARE_FINISHED',
         fields: {'result': 'noCurrentSong'},
       );
-      _showMessage('先に投稿したい曲を再生してください。');
+      _showMessage('先に共有したい曲を再生してください。');
       return;
     }
 
@@ -2814,7 +2814,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
 
       if (artworkBytes == null || artworkBytes.isEmpty) {
         if (!mounted) return;
-        _showMessage('ジャケット画像が見つかりません。投稿文だけ共有します。');
+        _showMessage('ジャケット画像が見つかりません。文章だけ共有します。');
         _diagnosticLogger.log(
           'X_SHARE_REQUESTED',
           fields: {'songId': song.id, 'payloadType': 'text'},
@@ -3291,14 +3291,14 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
               ),
               const SizedBox(height: 16),
               const Text(
-                '再生中の曲をXに投稿',
+                '再生中の曲を共有',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 22),
               if (song == null)
                 Text(
-                  '曲を再生すると、ここに投稿内容が表示されます。',
+                  '曲を再生すると、ここに共有内容が表示されます。',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.grey.shade400),
                 )
@@ -3339,7 +3339,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
                   child: FilledButton.icon(
                     onPressed: _shareCurrentSongToX,
                     icon: const Icon(Icons.open_in_new_rounded),
-                    label: const Text('Xで投稿する'),
+                    label: const Text('共有する'),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF7C4DFF),
                       foregroundColor: Colors.white,
@@ -3349,7 +3349,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '投稿画面が開きます。内容を確認してから、X側で投稿してください。',
+                  '共有メニューが開きます。共有先を選んでください。',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
                 ),
@@ -3539,7 +3539,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
                     : _bottomNavIndex == 1
                         ? '検索'
                         : _bottomNavIndex == 2
-                            ? 'Xに投稿'
+                            ? '共有'
                             : '再生キュー',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

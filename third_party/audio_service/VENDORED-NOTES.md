@@ -51,3 +51,12 @@ copy's identity. The introducing commit has not been identified.
   The Tonexa app manifest declares it with `android:exported="false"`.
 - The existing Bluetooth skip/play handling and diagnostic logging are retained.
   The MIT license and copyright notice are unchanged.
+
+## Generic media-button multi-click (track-ab)
+
+`AudioService.java` and `MediaButtonClickCounter.java` group HEADSETHOOK and
+MEDIA_PLAY_PAUSE down events with a 300 ms interval after each distinct press.
+One press toggles playback, two skip forward, and three skip back immediately
+on the third press. Repeats and key-up events do not count. The service cancels
+pending confirmation on destruction. Dedicated transport keys retain their
+existing paths, including notification bypass keys and PLAY suppression.
