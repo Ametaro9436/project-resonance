@@ -16,3 +16,28 @@ String normalizeLibrarySearch(String value) {
     .toLowerCase().trim();
 }
 
+class LibrarySearchQuery {
+  LibrarySearchQuery(String input)
+    : _terms = normalizeLibrarySearch(input)
+          .split(RegExp(r'\s+'))
+          .where((term) => term.isNotEmpty)
+          .toList();
+
+  final List<String> _terms;
+
+  bool get isEmpty => _terms.isEmpty;
+
+  bool matchesSong(String title, String? artist) =>
+      _matches('$title ${artist ?? ''}');
+
+  bool matchesAlbum(String album, String? artist) =>
+      _matches('$album ${artist ?? ''}');
+
+  bool matchesArtist(String artist) => _matches(artist);
+
+  bool _matches(String value) {
+    if (isEmpty) return false;
+    final normalized = normalizeLibrarySearch(value);
+    return _terms.every(normalized.contains);
+  }
+}

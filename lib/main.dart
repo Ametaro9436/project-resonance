@@ -1925,7 +1925,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
             if (song != null) PopupMenuButton<String>(
               onSelected: (value) async {
                 if (value == 'edit') {
-                  final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => LyricsEditorPage(path: song.data, title: song.title)));
+                  final changed = await openLyricsEditor(context, path: song.data, title: song.title);
                   if (changed == true && context.mounted) { refresh(() => reloadToken++); if (mounted) setState(() => _lyricsRevision++); }
                 } else if (value == 'offset') {
                   final changed = await LyricsPreferences.adjust(context, song.data);
@@ -3363,14 +3363,16 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
   Widget _buildSearchTab() {
     final album = _searchAlbum;
     final artist = _searchArtist;
-    final terms = normalizeLibrarySearch(_searchController.text).split(RegExp(r'\s+')).where((v) => v.isNotEmpty).toList();
-    bool matches(String value) {
-      final normalized = normalizeLibrarySearch(value);
-      return terms.every(normalized.contains);
-    }
-    final songs = terms.isEmpty ? <SongModel>[] : _songs.where((s) => matches('${s.title} ${s.artist ?? ''} ${s.album ?? ''}')).toList();
-    final albums = terms.isEmpty ? <AlbumModel>[] : _albums.where((a) => matches('${a.album} ${a.artist ?? ''}')).toList();
-    final artists = terms.isEmpty ? <ArtistModel>[] : _artists.where((a) => matches(a.artist)).toList();
+    final query = LibrarySearchQuery(_searchController.text);
+    final songs = query.isEmpty
+        ? <SongModel>[]
+        : _songs.where((s) => query.matchesSong(s.title, s.artist)).toList();
+    final albums = query.isEmpty
+        ? <AlbumModel>[]
+        : _albums.where((a) => query.matchesAlbum(a.album, a.artist)).toList();
+    final artists = query.isEmpty
+        ? <ArtistModel>[]
+        : _artists.where((a) => query.matchesArtist(a.artist)).toList();
     final showSongs = _searchCategory == 0 || _searchCategory == 1;
     final showAlbums = _searchCategory == 0 || _searchCategory == 2;
     final showArtists = _searchCategory == 0 || _searchCategory == 3;
@@ -3404,6 +3406,15 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
           subtitle: Text('${song.artist ?? ''} ・ ${song.album ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: _queueAddMenu(() => [song], playlistSong: song),
           onTap: () { FocusScope.of(context).unfocus(); _playSong(song, songs); },
+          onLongPress: () async {
+            FocusScope.of(context).unfocus();
+            final changed = await showSongLyricsActions(
+              context,
+              path: song.data,
+              title: song.title,
+            );
+            if (changed && mounted) setState(() => _lyricsRevision++);
+          },
         ),
       ],
       if (showAlbums && albums.isNotEmpty) ...[heading('アルバム (${albums.length})'), for (final a in albums) albumTile(a)],
@@ -3429,7 +3440,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
         for (var i = 0; i < 4; i++) Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(label: Text(['すべて','楽曲','アルバム','アーティスト'][i]), selected: _searchCategory == i, onSelected: (_) => setState(() => _searchCategory = i))),
       ])),
       Expanded(child: _loadingLibrary ? const Center(child: CircularProgressIndicator()) :
-        sections.isEmpty ? Center(child: Text(terms.isEmpty ? '曲名などを入力してください' : '検索結果がありません')) :
+        sections.isEmpty ? Center(child: Text(query.isEmpty ? '曲名などを入力してください' : '検索結果がありません')) :
         _searchCategory == 2 ? _buildAlbumsList(albums, onAlbumTap: (album) {
           FocusScope.of(context).unfocus();
           setState(() => _searchAlbum = album);
@@ -3933,6 +3944,14 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
             ],
           ),
           onTap: () => _playSong(song, songs),
+          onLongPress: () async {
+            final changed = await showSongLyricsActions(
+              context,
+              path: song.data,
+              title: song.title,
+            );
+            if (changed && mounted) setState(() => _lyricsRevision++);
+          },
         );
       },
     );

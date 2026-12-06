@@ -5,6 +5,33 @@ import 'lyrics_database.dart';
 import 'lyrics_transfer.dart';
 import 'local_lyrics.dart';
 
+Future<bool?> openLyricsEditor(
+  BuildContext context, {
+  required String path,
+  required String title,
+}) => Navigator.of(context).push<bool>(
+  MaterialPageRoute(builder: (_) => LyricsEditorPage(path: path, title: title)),
+);
+
+Future<bool> showSongLyricsActions(
+  BuildContext context, {
+  required String path,
+  required String title,
+}) async {
+  final edit = await showModalBottomSheet<bool>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      child: ListTile(
+        leading: const Icon(Icons.edit_outlined),
+        title: const Text('歌詞を編集'),
+        onTap: () => Navigator.of(sheetContext).pop(true),
+      ),
+    ),
+  );
+  if (edit != true || !context.mounted) return false;
+  return await openLyricsEditor(context, path: path, title: title) == true;
+}
+
 class LyricsEditorPage extends StatefulWidget {
   const LyricsEditorPage({super.key, required this.path, required this.title});
   final String path;

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:on_audio_query_pluse/on_audio_query.dart';
-import 'lyrics_management_page.dart';
 import 'lyrics_preferences.dart';
 import 'lyrics_transfer.dart';
 
@@ -55,11 +54,6 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
         }),
       const Divider(),
       const ListTile(title: Text('歌詞')),
-      ListTile(leading: const Icon(Icons.library_music), title: const Text('歌詞管理'),
-        subtitle: const Text('曲ごとの歌詞を確認・編集'),
-        trailing: const Icon(Icons.chevron_right), enabled: !_busy,
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-          LyricsManagementPage(songs: widget.songs, onPlay: widget.onPlay)))),
       ListTile(leading: const Icon(Icons.search), title: const Text('自動検索設定'),
         enabled: !_busy, trailing: const Icon(Icons.chevron_right),
         onTap: () => LyricsPreferences.showSettings(context)),
