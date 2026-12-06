@@ -21,7 +21,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'audio_info_analyzer.dart';
 import 'artwork_image_cache.dart';
-import 'now_playing_share_artwork.dart';
 import 'music_audio_handler.dart';
 import 'lyrics_panel.dart';
 import 'lyrics_editor_page.dart';
@@ -30,6 +29,10 @@ import 'lyrics_preferences.dart';
 import 'player_settings_page.dart';
 import 'player_utility_painter.dart';
 import 'player_artwork_background.dart';
+import 'player_appearance.dart';
+import 'player_glass_surface.dart';
+import 'player_navigation.dart';
+import 'player_visual_style.dart';
 import 'down_swipe_back.dart';
 import 'service_diagnostic_logger.dart';
 
@@ -1784,6 +1787,10 @@ class MyMusicPlayerApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.deepPurpleAccent,
           brightness: Brightness.dark,
+        ).copyWith(primary: playerAccent, onPrimary: Colors.white),
+        listTileTheme: ListTileThemeData(
+          selectedColor: playerAccent,
+          selectedTileColor: playerAccent.withValues(alpha: 0.18),
         ),
         useMaterial3: true,
       ),
@@ -1824,29 +1831,54 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
   bool _loadingTrack = false;
   bool _showNowPlaying = false;
   bool _showLyrics = false;
-  bool _artworkBackground = true;
-  static const _backgroundKey = 'artwork_background_enabled';
+  PlayerAppearance _appearance = const PlayerAppearance();
+  late final Future<void> _appearanceLoaded;
 
-  Future<void> _loadBackgroundPreference() async {
+  Future<void> _loadAppearance() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      if (mounted) setState(() => _artworkBackground = prefs.getBool(_backgroundKey) ?? true);
+      final appearance = await PlayerAppearance.load();
+      if (mounted) setState(() => _appearance = appearance);
     } catch (_) {}
   }
 
   Future<void> _showBackgroundSettings() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PlayerSettingsPage(
-      artworkBackground: _artworkBackground,
+    await _appearanceLoaded;
+    if (!mounted) return;
+    final target = await Navigator.of(context).push(MaterialPageRoute<int>(builder: (_) => PlayerSettingsPage(
+      appearance: _appearance,
+      returnsToPlayer: _showNowPlaying,
       songs: List<SongModel>.of(_songs),
       onPlay: _playFromLyricsManagement,
-      onBackgroundChanged: (enabled) async {
-        if (!mounted) return;
-        setState(() => _artworkBackground = enabled);
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool(_backgroundKey, enabled);
+      onAppearanceChanged: (appearance) async {
+        await appearance.save();
+        if (mounted) setState(() => _appearance = appearance);
       },
     )));
-    if (mounted) setState(() => _lyricsRevision++);
+    if (!mounted) return;
+    setState(() => _lyricsRevision++);
+    if (target != null) _onBottomNavTap(target);
+  }
+
+  Widget _playerBackground(SongModel? song, {bool screenBackdrop = false}) {
+    return switch (_appearance.background) {
+      PlayerBackground.pureBlack => const ColoredBox(color: Colors.black),
+      PlayerBackground.standard => const SizedBox.expand(),
+      PlayerBackground.artwork when song != null => IgnorePointer(
+        child: PlayerArtworkBackground(
+          request: ArtworkRequest(
+            id: song.albumId ?? song.id,
+            type: song.albumId == null ? ArtworkType.AUDIO : ArtworkType.ALBUM,
+            size: 500,
+            quality: 100,
+          ),
+          generation: artworkImageCache.generation,
+          blur: _appearance.blur,
+          brightness: _appearance.brightness,
+          screenBackdrop: screenBackdrop,
+        ),
+      ),
+      PlayerBackground.artwork => const SizedBox.expand(),
+    };
   }
   bool _shuffleEnabled = false;
   AudioServiceRepeatMode _repeatMode = AudioServiceRepeatMode.all;
@@ -1939,7 +1971,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
             ),
           ]),
           body: DownSwipeBack(lyricsMode: true, onBack: () => Navigator.of(context).maybePop(), onHorizontal: (next) { if (!_loadingTrack) { if (next) { _nextTrack(); } else { _previousTrack(); } } }, child: song == null ? const Center(child: Text('曲を選択してください')) : Stack(fit: StackFit.expand, children: [
-            if (_artworkBackground) IgnorePointer(child: PlayerArtworkBackground(request: ArtworkRequest(id: song.albumId ?? song.id, type: song.albumId == null ? ArtworkType.AUDIO : ArtworkType.ALBUM, size: 500, quality: 100), generation: artworkImageCache.generation)),
+            _playerBackground(song),
             SafeArea(child: Column(children: [
               ListTile(leading: SizedBox(width: 48, height: 48, child: CachedArtworkWidget(id: song.albumId ?? song.id, type: song.albumId == null ? ArtworkType.AUDIO : ArtworkType.ALBUM, nullArtworkWidget: _coverPlaceholder())), title: Text(song.artist ?? '', maxLines: 1, overflow: TextOverflow.ellipsis), subtitle: Text(song.album ?? '', maxLines: 1, overflow: TextOverflow.ellipsis)),
               Expanded(child: LyricsPanel(key: ValueKey(song.data), path: song.data, reloadToken: reloadToken, onSearch: () async {
@@ -2050,7 +2082,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _logDiagnostic('APP_STARTED');
-    unawaited(_loadBackgroundPreference());
+    _appearanceLoaded = _loadAppearance();
 
     _handlerSubscriptions.add(
       _audioHandler.playbackState.listen((state) {
@@ -2135,16 +2167,6 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
       if (song.id == songId) return song;
     }
     return null;
-  }
-
-  void _recordPlayerSnapshot(
-    String event, {
-    Map<String, Object?> extraFields = const {},
-  }) {
-    _sendDiagnosticAction(
-      'recordPlayerSnapshot',
-      {'event': event, 'fields': Map<String, dynamic>.from(extraFields)},
-    );
   }
 
   void _logDiagnostic(String event, {Map<String, Object?> fields = const {}}) {
@@ -2768,110 +2790,6 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     }
   }
 
-  Future<void> _shareCurrentSongToX() async {
-    final song = _currentSong;
-    _recordPlayerSnapshot(
-      'X_SHARE_STARTED',
-      extraFields: {'songId': song?.id},
-    );
-    if (song == null) {
-      _diagnosticLogger.log(
-        'X_SHARE_FINISHED',
-        fields: {'result': 'noCurrentSong'},
-      );
-      _showMessage('先に共有したい曲を再生してください。');
-      return;
-    }
-
-    final artist = (song.artist?.trim().isNotEmpty ?? false)
-        ? song.artist!.trim()
-        : 'アーティスト不明';
-    final album = (song.album?.trim().isNotEmpty ?? false)
-        ? song.album!.trim()
-        : 'アルバム不明';
-
-    final postText = '''
-#NowPlaying
-タイトル：${song.title}
-アーティスト：$artist
-アルバム：$album
-''';
-
-    try {
-      final artworkId = song.albumId ?? song.id;
-      final artworkType =
-          song.albumId == null ? ArtworkType.AUDIO : ArtworkType.ALBUM;
-
-      final artworkBytes = await artworkImageCache.load(
-        ArtworkRequest(
-          id: artworkId,
-          type: artworkType,
-          format: ArtworkFormat.JPEG,
-          size: 1000,
-          quality: 100,
-        ),
-      );
-
-      if (artworkBytes == null || artworkBytes.isEmpty) {
-        if (!mounted) return;
-        _showMessage('ジャケット画像が見つかりません。文章だけ共有します。');
-        _diagnosticLogger.log(
-          'X_SHARE_REQUESTED',
-          fields: {'songId': song.id, 'payloadType': 'text'},
-        );
-        await SharePlus.instance.share(
-          ShareParams(text: postText),
-        );
-        _recordPlayerSnapshot(
-          'X_SHARE_RETURNED',
-          extraFields: {'songId': song.id, 'payloadType': 'text'},
-        );
-        _diagnosticLogger.log(
-          'X_SHARE_FINISHED',
-          fields: {'songId': song.id, 'result': 'returned'},
-        );
-        return;
-      }
-
-      final artworkFile = await writeNowPlayingShareArtwork(artworkBytes);
-
-      _diagnosticLogger.log(
-        'X_SHARE_REQUESTED',
-        fields: {'songId': song.id, 'payloadType': 'textAndArtwork'},
-      );
-      await SharePlus.instance.share(
-        ShareParams(
-          text: postText,
-          files: [XFile(artworkFile.path, mimeType: 'image/jpeg')],
-        ),
-      );
-      _recordPlayerSnapshot(
-        'X_SHARE_RETURNED',
-        extraFields: {'songId': song.id, 'payloadType': 'textAndArtwork'},
-      );
-      _diagnosticLogger.log(
-        'X_SHARE_FINISHED',
-        fields: {'songId': song.id, 'result': 'returned'},
-      );
-    } catch (e) {
-      _recordPlayerSnapshot(
-        'X_SHARE_ERROR',
-        extraFields: {
-          'songId': song.id,
-          'errorType': e.runtimeType.toString(),
-          'message': '$e',
-        },
-      );
-      _diagnosticLogger.log(
-        'X_SHARE_FINISHED',
-        fields: {'songId': song.id, 'result': 'error'},
-      );
-      if (mounted) {
-        _showMessage('共有できませんでした: $e');
-      }
-    }
-  }
-
   Future<void> _loadPlaylists() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -3139,7 +3057,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     onShowPlaylists: (value) => setState(() => _showSavedPlaylists = value),
     onEdit: _editQueue,
     songForId: _songForId,
-    coverPlaceholder: () => _coverPlaceholder(),
+    coverPlaceholder: _libraryCoverPlaceholder,
     onPlay: (index, item, selected) async {
       try {
         if (!selected) await _audioHandler.skipToQueueItem(index);
@@ -3160,7 +3078,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     onDelete: _deletePlaylist,
     onRemove: _removeSongFromPlaylist,
     onPlay: (song, songs) => _playSong(song, songs),
-    coverPlaceholder: () => _coverPlaceholder(),
+    coverPlaceholder: _libraryCoverPlaceholder,
   );
 
   String _formatDuration(Duration duration) {
@@ -3248,6 +3166,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     setState(() {
       _bottomNavIndex = 0;
       _showNowPlaying = false;
+      _showLyrics = false;
       _selectedArtist = null;
       _selectedAlbum = null;
       _page = 'albums';
@@ -3255,6 +3174,10 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
   }
 
   void _onBottomNavTap(int index) {
+    if (index == PlayerNavigation.settingsIndex) {
+      _showBackgroundSettings();
+      return;
+    }
     if (index == 0) {
       _selectTab(0);
       return;
@@ -3264,95 +3187,8 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
       if (_bottomNavIndex != index) _previousBottomNavIndex = _bottomNavIndex;
       _bottomNavIndex = index;
       _showNowPlaying = false;
+      _showLyrics = false;
     });
-  }
-
-  Widget _buildXPostTab() {
-    final song = _currentSong;
-
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.ios_share_rounded,
-                size: 44,
-                color: Color(0xFFC3A0FF),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                '再生中の曲を共有',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 22),
-              if (song == null)
-                Text(
-                  '曲を再生すると、ここに共有内容が表示されます。',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey.shade400),
-                )
-              else ...[
-                SizedBox(
-                  width: 156,
-                  height: 156,
-                  child: CachedArtworkWidget(
-                      id: song.albumId ?? song.id,
-                      type: song.albumId == null
-                          ? ArtworkType.AUDIO
-                          : ArtworkType.ALBUM,
-                      artworkFit: BoxFit.cover,
-                      nullArtworkWidget: _coverPlaceholder(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  song.title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  song.artist ?? 'アーティスト不明',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey.shade400),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  song.album ?? 'アルバム不明',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _shareCurrentSongToX,
-                    icon: const Icon(Icons.open_in_new_rounded),
-                    label: const Text('共有する'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF7C4DFF),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  '共有メニューが開きます。共有先を選んでください。',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   final _searchController = TextEditingController();
@@ -3378,10 +3214,10 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     final showArtists = _searchCategory == 0 || _searchCategory == 3;
     Widget heading(String title) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-      child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      child: Text(title, style: libraryHeadingStyle),
     );
     Widget albumTile(AlbumModel a) => ListTile(
-      leading: SizedBox(width: 52, height: 52, child: CachedArtworkWidget(id: a.id, type: ArtworkType.ALBUM, nullArtworkWidget: _coverPlaceholder())),
+      leading: SizedBox(width: 52, height: 52, child: CachedArtworkWidget(id: a.id, type: ArtworkType.ALBUM, artworkBorder: playerArtworkRadius, nullArtworkWidget: _libraryCoverPlaceholder())),
       title: Text(a.album, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(a.artist ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: _queueAddMenu(() => _songsForAlbum(a)),
@@ -3401,7 +3237,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
         heading('楽曲 (${songs.length})'),
         for (final song in songs) ListTile(
           selected: _currentSong?.id == song.id,
-          leading: SizedBox(width: 52, height: 52, child: CachedArtworkWidget(id: song.albumId ?? song.id, type: song.albumId == null ? ArtworkType.AUDIO : ArtworkType.ALBUM, nullArtworkWidget: _coverPlaceholder())),
+          leading: SizedBox(width: 52, height: 52, child: CachedArtworkWidget(id: song.albumId ?? song.id, type: song.albumId == null ? ArtworkType.AUDIO : ArtworkType.ALBUM, artworkBorder: playerArtworkRadius, nullArtworkWidget: _libraryCoverPlaceholder())),
           title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text('${song.artist ?? ''} ・ ${song.album ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: _queueAddMenu(() => [song], playlistSong: song),
@@ -3437,7 +3273,15 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
         ),
       )),
       SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), child: Row(children: [
-        for (var i = 0; i < 4; i++) Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(label: Text(['すべて','楽曲','アルバム','アーティスト'][i]), selected: _searchCategory == i, onSelected: (_) => setState(() => _searchCategory = i))),
+        for (var i = 0; i < 4; i++)
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: ChoiceChip(
+              label: Text(['すべて','楽曲','アルバム','アーティスト'][i]),
+              selected: _searchCategory == i,
+              onSelected: (_) => setState(() => _searchCategory = i),
+            ),
+          ),
       ])),
       Expanded(child: _loadingLibrary ? const Center(child: CircularProgressIndicator()) :
         sections.isEmpty ? Center(child: Text(query.isEmpty ? '曲名などを入力してください' : '検索結果がありません')) :
@@ -3445,48 +3289,8 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
           FocusScope.of(context).unfocus();
           setState(() => _searchAlbum = album);
         }) :
-        ListView.builder(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 12), itemCount: sections.length, itemBuilder: (context, index) => sections[index])),
+        ListView.builder(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, padding: const EdgeInsets.only(bottom: 12), itemCount: sections.length, itemBuilder: (context, index) => sections[index])),
     ]);
-  }
-
-  Widget _buildPlaceholderTab() {
-    if (_bottomNavIndex == 1) return _buildSearchTab();
-    if (_bottomNavIndex == 3) return _buildQueueTab();
-    if (_bottomNavIndex == 2) {
-      return _buildXPostTab();
-    }
-
-    late final IconData icon;
-    late final String title;
-    late final String description;
-
-    switch (_bottomNavIndex) {
-      case 1:
-        icon = Icons.search_rounded;
-        title = '検索';
-        description = '検索機能は後から追加します';
-        break;
-      default:
-        icon = Icons.queue_music_rounded;
-        title = '再生キュー';
-        description = '再生キュー機能は後から追加します';
-    }
-
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 42, color: Colors.grey.shade500),
-          const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontSize: 20)),
-          const SizedBox(height: 6),
-          Text(
-            description,
-            style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
-          ),
-        ],
-      ),
-    );
   }
 
   String get _pageTitle {
@@ -3522,11 +3326,11 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
   @override
   Widget build(BuildContext context) {
     if (kDebugMode) artworkImageCache.recordParentBuild();
-    final isSubPage =
-        _page == 'artistAlbums' || _page == 'albumSongs';
+    final isSubPage = _bottomNavIndex == 0 &&
+        (_page == 'artistAlbums' || _page == 'albumSongs');
 
-    return Scaffold(
-      extendBody: _showNowPlaying || _bottomNavIndex == 0 || _bottomNavIndex == 1,
+    final scaffold = Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: _showNowPlaying
           ? null
           : AppBar(
@@ -3539,18 +3343,15 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
                     )
                   : null,
               title: Text(
-                _bottomNavIndex == 0
-                    ? _pageTitle
-                    : _bottomNavIndex == 1
-                        ? '検索'
-                        : _bottomNavIndex == 2
-                            ? '共有'
-                            : '再生キュー',
+                switch (_bottomNavIndex) {
+                  1 => '検索',
+                  3 => '再生キュー',
+                  _ => _pageTitle,
+                },
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               actions: [
-                IconButton(tooltip: '設定', onPressed: _showBackgroundSettings, icon: const Icon(Icons.settings_outlined)),
                 if (kDebugMode)
                   PopupMenuButton<String>(
                     tooltip: '診断ログ',
@@ -3572,87 +3373,90 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
               ],
             ),
       body: DownSwipeBack(
-        enabled: !_showNowPlaying && _canSwipeBack,
+        enabled: _canSwipeBack,
         onBack: _goBack,
         child: _showNowPlaying
-            ? Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (_artworkBackground && _currentSong != null)
-                    IgnorePointer(child: PlayerArtworkBackground(
-                      request: ArtworkRequest(id: _currentSong!.albumId ?? _currentSong!.id, type: _currentSong!.albumId == null ? ArtworkType.AUDIO : ArtworkType.ALBUM, size: 500, quality: 100),
-                      generation: artworkImageCache.generation,
-                    )),
-                  Builder(builder: (bodyContext) => Padding(
-                    padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(bodyContext).bottom),
-                    child: ClipRect(
+            ? ClipRect(
                 child: AnimatedBuilder(
                   animation: _playerDrag,
                   child: _buildNowPlayingScreen(),
                   builder: (context, child) => Transform.translate(
-                    offset: Offset(0, 50 + _playerDrag.value),
+                    offset: Offset(0, _playerDrag.value),
                     child: child,
                   ),
                 ),
-              ),
-                  )),
-                ],
               )
-            : DecoratedBox(
-                    decoration: const BoxDecoration(gradient: LinearGradient(
-                      begin: Alignment.topLeft, end: Alignment.bottomRight,
-                      colors: [Color(0xFF30243E), Color(0xFF222030), Color(0xFF171C29)],
-                    )),
-                    child: _bottomNavIndex == 0 ? _buildLibraryBody() : _buildPlaceholderTab(),
-                  ),
+            : switch (_bottomNavIndex) {
+                1 => _buildSearchTab(),
+                3 => _buildQueueTab(),
+                _ => _buildLibraryBody(),
+              },
       ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_showNowPlaying ? 18 : 26),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: _showNowPlaying ? const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0, 0.12, 0.52, 0.88, 1],
-                    colors: [Color(0xC4625C6B), Color(0x99393540), Color(0x99211E28), Color(0x99302939), Color(0xC4494052)],
-                  ) : const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xB83A3542), Color(0xC91C1A22), Color(0xB82D2638)],
-                  ),
-                  borderRadius: BorderRadius.circular(_showNowPlaying ? 18 : 26),
-                  border: Border.all(color: _showNowPlaying ? const Color(0x88DAD0EA) : const Color(0x55FFFFFF), width: 1),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!_showNowPlaying) ...[
-                      _buildMiniPlayer(),
-                      _buildMiniProgress(),
-                    ],
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: _showNowPlaying ? 8 : 5),
-                      child: Row(
-                        children: [
-                          Expanded(child: _buildPillNavItem(index: 0, icon: Icons.library_music_rounded)),
-                          Expanded(child: _buildPillNavItem(index: 1, icon: Icons.search_rounded)),
-                          Expanded(child: _buildPillNavItem(index: 2, icon: Icons.ios_share_rounded)),
-                          Expanded(child: _buildPillNavItem(index: 3, icon: Icons.queue_music_rounded)),
-                        ],
-                      ),
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!_showNowPlaying) ...[
+                PlayerGlassSurface(
+                  enabled: _appearance.glass,
+                  tint: const Color(0xC4292332),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  child: Material(
+                    color: _appearance.glass ? Colors.transparent : const Color(0xFF292332),
+                    borderRadius: BorderRadius.circular(18),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [_buildMiniPlayer(libraryControls: true), _buildMiniProgress()],
                     ),
-                  ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
+              Padding(
+                padding: EdgeInsets.only(
+                  top: _showNowPlaying ? 11 : 6,
+                  bottom: _showNowPlaying ? 5 : 0,
+                ),
+                child: PlayerNavigation(
+                  selectedIndex: _showNowPlaying ? null : _bottomNavIndex,
+                  glass: _appearance.glass,
+                  onSelected: _onBottomNavTap,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // Paint under both Scaffold slots while keeping the body above the bar.
+    return PopScope<void>(
+      canPop: !_showNowPlaying,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _showNowPlaying) _goBack();
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
+          if (_showNowPlaying)
+            _playerBackground(_currentSong, screenBackdrop: true)
+          else
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF30243E), Color(0xFF222030), Color(0xFF171C29)],
                 ),
               ),
             ),
-          ),
-        ),
+          scaffold,
+        ],
       ),
     );
   }
@@ -3671,41 +3475,9 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
               minHeight: 2,
               value: total > 0 ? (elapsed / total).clamp(0.0, 1.0).toDouble() : 0,
               backgroundColor: const Color(0x33FFFFFF),
-              color: const Color(0xFFCBB8FF),
+              color: playerAccent,
             );
           },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPillNavItem({
-    required int index,
-    required IconData icon,
-  }) {
-    final selected = !_showNowPlaying && _bottomNavIndex == index && index != 2;
-
-    return Material(
-      color: selected ? const Color(0x30CBB8FF) : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: selected ? const Color(0x55CBB8FF) : Colors.transparent),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () => _onBottomNavTap(index),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: _showNowPlaying ? 5 : 8,
-            horizontal: 4,
-          ),
-          child: Icon(
-            icon,
-            size: _showNowPlaying ? 32 : 26,
-            color: selected
-                ? const Color(0xFFC3A0FF)
-                : const Color(0xFFB9B9BB),
-          ),
         ),
       ),
     );
@@ -3795,7 +3567,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     }
 
     return GridView.builder(
-      padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + MediaQuery.paddingOf(context).bottom),
+      padding: const EdgeInsets.all(12),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12,
@@ -3807,7 +3579,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
         final album = albums[index];
 
         return InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: playerArtworkRadius,
           onTap: () => (onAlbumTap ?? _openAlbum)(album),
           onLongPress: () => showModalBottomSheet<void>(context: context, builder: (sheetContext) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
             ListTile(title: Text(album.album)),
@@ -3842,7 +3614,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
                             : requestSize;
 
                         return ClipRRect(
-                          borderRadius: BorderRadius.circular(6.0),
+                          borderRadius: playerArtworkRadius,
                           child: CachedArtworkWidget(
                             id: album.id,
                             type: ArtworkType.ALBUM,
@@ -3853,8 +3625,8 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
                             cacheWidth: decodeWidth,
                             artworkQuality: FilterQuality.medium,
                             artworkFit: BoxFit.cover,
-                            artworkBorder: BorderRadius.circular(6.0),
-                            nullArtworkWidget: _coverPlaceholder(),
+                            artworkBorder: playerArtworkRadius,
+                            nullArtworkWidget: _libraryCoverPlaceholder(),
                           ),
                         );
                       },
@@ -3909,7 +3681,8 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
               type: song.albumId == null
                   ? ArtworkType.AUDIO
                   : ArtworkType.ALBUM,
-              nullArtworkWidget: _coverPlaceholder(),
+              artworkBorder: playerArtworkRadius,
+              nullArtworkWidget: _libraryCoverPlaceholder(),
             ),
           ),
           title: Text(
@@ -3957,6 +3730,11 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     );
   }
 
+  Widget _libraryCoverPlaceholder() => ClipRRect(
+    borderRadius: playerArtworkRadius,
+    child: _coverPlaceholder(),
+  );
+
   Widget _coverPlaceholder() {
     return Container(
       color: const Color(0xFF292333),
@@ -3969,61 +3747,79 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     );
   }
 
-  Widget _buildMiniPlayer() {
+  Widget _buildMiniPlayer({bool libraryControls = false}) {
     final song = _currentSong;
+    final canExpand = libraryControls && song != null;
+    var swipeDistance = 0.0;
+    void expand() {
+      FocusScope.of(context).unfocus();
+      setState(() => _showNowPlaying = true);
+    }
 
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 8),
       child: Row(
         children: [
           Expanded(
-            child: InkWell(
-              onTap: song == null
-                  ? null
-                  : () => setState(() => _showNowPlaying = true),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: song == null
-                        ? _coverPlaceholder()
-                        : CachedArtworkWidget(
-                            id: song.albumId ?? song.id,
-                            type: song.albumId == null
-                                ? ArtworkType.AUDIO
-                                : ArtworkType.ALBUM,
-                            nullArtworkWidget: _coverPlaceholder(),
-                          ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          song?.title ?? '曲を選択してください',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          song?.artist ?? 'MY MUSIC',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.grey.shade400,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+            child: GestureDetector(
+              onVerticalDragStart: canExpand ? (_) => swipeDistance = 0 : null,
+              onVerticalDragUpdate: canExpand
+                  ? (details) => swipeDistance += details.delta.dy
+                  : null,
+              onVerticalDragEnd: canExpand
+                  ? (_) {
+                      if (swipeDistance <= -40) expand();
+                    }
+                  : null,
+              child: InkWell(
+                onTap: song == null
+                    ? null
+                    : libraryControls ? expand : () => setState(() => _showNowPlaying = true),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: song == null
+                          ? (libraryControls ? _libraryCoverPlaceholder() : _coverPlaceholder())
+                          : CachedArtworkWidget(
+                              id: song.albumId ?? song.id,
+                              type: song.albumId == null
+                                  ? ArtworkType.AUDIO
+                                  : ArtworkType.ALBUM,
+                              artworkBorder: libraryControls ? playerArtworkRadius : null,
+                              nullArtworkWidget: libraryControls ? _libraryCoverPlaceholder() : _coverPlaceholder(),
+                            ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            song?.title ?? '曲を選択してください',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            song?.artist ?? 'MY MUSIC',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.grey.shade400,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -4110,22 +3906,29 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     required bool active,
     required VoidCallback onPressed,
   }) {
-    return IconButton(
-      tooltip: label,
-      onPressed: onPressed,
-      icon: icon != Icons.shuffle && icon != Icons.timer_outlined ? Icon(icon, size: 24, color: active ? const Color(0xFFC4B5FD) : Colors.grey.shade400) : SizedBox(
-        width: 24, height: 24,
-        child: CustomPaint(painter: PlayerUtilityPainter(
-          shuffle: icon == Icons.shuffle,
-          color: active ? const Color(0xFFC4B5FD) : Colors.grey.shade400,
-        )),
-      ),
-      style: IconButton.styleFrom(
-        backgroundColor: active
-            ? const Color(0xFF302642)
-            : Colors.transparent,
-        minimumSize: const Size(44, 44),
-        padding: const EdgeInsets.all(10),
+    return PlayerGlassSurface(
+      enabled: active && _appearance.glass,
+      tint: playerAccent.withValues(alpha: 0.18),
+      inset: const EdgeInsets.symmetric(vertical: 4),
+      child: IconButton(
+        tooltip: label,
+        onPressed: onPressed,
+        icon: icon != Icons.shuffle && icon != Icons.timer_outlined ? Icon(icon, size: 24, color: active ? const Color(0xFFC4B5FD) : Colors.grey.shade400) : SizedBox(
+          width: 24, height: 24,
+          child: CustomPaint(painter: PlayerUtilityPainter(
+            shuffle: icon == Icons.shuffle,
+            color: active ? const Color(0xFFC4B5FD) : Colors.grey.shade400,
+          )),
+        ),
+        style: IconButton.styleFrom(
+          backgroundColor: active && !_appearance.glass
+              ? playerAccent.withValues(alpha: 0.20)
+              : Colors.transparent,
+          fixedSize: const Size(60, 40),
+          minimumSize: const Size(0, 40),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          shape: const StadiumBorder(),
+        ),
       ),
     );
   }
@@ -4150,6 +3953,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Slider(
+                  activeColor: playerAccent,
                   value: maxMs > 0 ? valueMs.toDouble() : 0,
                   max: maxMs > 0 ? maxMs.toDouble() : 1,
                   onChanged: maxMs <= 0
