@@ -40,7 +40,7 @@ See [VISION.md](VISION.md) for the full vision and [ROADMAP.md](ROADMAP.md) for 
 
 Get the latest APK from the [Releases](https://github.com/Ametaro9436/project-resonance/releases) page.
 
-- Version 1.0.0 (first GitHub release)
+- Version 1.3.0 (latest GitHub release)
 - Package: `com.tonexa.music`
 - Signed with the project's release key. The signing certificate SHA-256 is `CA:D3:4E:B8:23:98:41:EA:CB:2C:2D:82:1A:AE:59:1A:A5:2A:8B:CA:FF:05:7F:14:5D:2A:3D:80:79:F5:85:9C`, so you can verify that an APK really comes from this project.
 
@@ -71,11 +71,11 @@ The source code of this release is published in this repository. Development con
 
 ### Status
 
-Phase 1 (Foundation): early release v1.0.0 is out. Features and stability will improve step by step. Google Play distribution is not available yet and may be considered in a later phase.
+Phase 1 (Foundation): the latest release is v1.3.0. Features and stability will improve step by step. Google Play distribution is not available yet and may be considered in a later phase.
 
 ### Licensing
 
-Project-owned source code is licensed under the [Apache License 2.0](LICENSE). Third-party software notices are available inside the app (Settings → Open source licenses) and in [NOTICE](NOTICE). The separate license terms for the Tonexa brand and logo are **not yet finalized**; please do not assume that the brand assets are automatically licensed under Apache 2.0.
+Project-owned source code is licensed under the [Apache License 2.0](LICENSE). Third-party software notices are available inside the app (Settings → Open source licenses) and in [NOTICE](NOTICE). The Tonexa brand and logo are held by the project owner and are **not** covered by the Apache License 2.0; please do not assume that the brand assets are automatically licensed under Apache 2.0.
 
 Tonexa is an **independent community project**, not an official Google or Pixel product, and is not affiliated with or endorsed by Google.
 
