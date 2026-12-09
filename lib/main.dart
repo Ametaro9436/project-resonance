@@ -32,6 +32,8 @@ import 'player_artwork_background.dart';
 import 'player_appearance.dart';
 import 'player_glass_surface.dart';
 import 'player_navigation.dart';
+import 'player_navigation_layout.dart';
+import 'player_utility_layout.dart';
 import 'player_visual_style.dart';
 import 'down_swipe_back.dart';
 import 'service_diagnostic_logger.dart';
@@ -1770,11 +1772,23 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   runApp(const MyMusicPlayerApp());
 }
 
-class MyMusicPlayerApp extends StatelessWidget {
+class MyMusicPlayerApp extends StatefulWidget {
   const MyMusicPlayerApp({super.key});
 
   @override
+  State<MyMusicPlayerApp> createState() => _MyMusicPlayerAppState();
+}
+
+class _MyMusicPlayerAppState extends State<MyMusicPlayerApp> {
+  PlayerAccentColor _accent = PlayerAccentColor.violet;
+
+  void _updateAccent(PlayerAccentColor accent) {
+    if (_accent != accent) setState(() => _accent = accent);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final accent = _accent.color;
     return MaterialApp(
       title: 'Tonexa',
       debugShowCheckedModeBanner: false,
@@ -1787,20 +1801,22 @@ class MyMusicPlayerApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.deepPurpleAccent,
           brightness: Brightness.dark,
-        ).copyWith(primary: playerAccent, onPrimary: Colors.white),
+        ).copyWith(primary: accent, onPrimary: Colors.white),
         listTileTheme: ListTileThemeData(
-          selectedColor: playerAccent,
-          selectedTileColor: playerAccent.withValues(alpha: 0.18),
+          selectedColor: accent,
+          selectedTileColor: accent.withValues(alpha: 0.18),
         ),
         useMaterial3: true,
       ),
-      home: const MusicPlayerPage(),
+      home: MusicPlayerPage(onAccentChanged: _updateAccent),
     );
   }
 }
 
 class MusicPlayerPage extends StatefulWidget {
-  const MusicPlayerPage({super.key});
+  const MusicPlayerPage({super.key, required this.onAccentChanged});
+
+  final ValueChanged<PlayerAccentColor> onAccentChanged;
 
   @override
   State<MusicPlayerPage> createState() => _MusicPlayerPageState();
@@ -1833,25 +1849,63 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
   bool _showLyrics = false;
   PlayerAppearance _appearance = const PlayerAppearance();
   late final Future<void> _appearanceLoaded;
+  PlayerUtilityLayout _utilityLayout = const PlayerUtilityLayout();
+  late final Future<void> _utilityLayoutLoaded;
+
+  PlayerNavigationLayout _navigationLayout = const PlayerNavigationLayout();
+  late final Future<void> _navigationLayoutLoaded;
+
+  Future<void> _loadNavigationLayout() async {
+    try {
+      final layout = await PlayerNavigationLayout.load();
+      if (mounted) setState(() => _navigationLayout = layout);
+    } catch (_) {}
+  }
+
+  Future<void> _loadUtilityLayout() async {
+    try {
+      final layout = await PlayerUtilityLayout.load();
+      if (mounted) setState(() => _utilityLayout = layout);
+    } catch (_) {}
+  }
 
   Future<void> _loadAppearance() async {
     try {
       final appearance = await PlayerAppearance.load();
-      if (mounted) setState(() => _appearance = appearance);
+      if (mounted) _applyAppearance(appearance);
     } catch (_) {}
   }
 
+  void _applyAppearance(PlayerAppearance appearance) {
+    setState(() => _appearance = appearance);
+    widget.onAccentChanged(appearance.accent);
+  }
+
   Future<void> _showBackgroundSettings() async {
-    await _appearanceLoaded;
+    await Future.wait([
+      _appearanceLoaded,
+      _utilityLayoutLoaded,
+      _navigationLayoutLoaded,
+    ]);
     if (!mounted) return;
     final target = await Navigator.of(context).push(MaterialPageRoute<int>(builder: (_) => PlayerSettingsPage(
       appearance: _appearance,
+      utilityLayout: _utilityLayout,
+      navigationLayout: _navigationLayout,
+      onNavigationLayoutChanged: (layout) async {
+        await layout.save();
+        if (mounted) setState(() => _navigationLayout = layout);
+      },
+      onUtilityLayoutChanged: (layout) async {
+        await layout.save();
+        if (mounted) setState(() => _utilityLayout = layout);
+      },
       returnsToPlayer: _showNowPlaying,
       songs: List<SongModel>.of(_songs),
       onPlay: _playFromLyricsManagement,
       onAppearanceChanged: (appearance) async {
         await appearance.save();
-        if (mounted) setState(() => _appearance = appearance);
+        if (mounted) _applyAppearance(appearance);
       },
     )));
     if (!mounted) return;
@@ -2083,6 +2137,8 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     WidgetsBinding.instance.addObserver(this);
     _logDiagnostic('APP_STARTED');
     _appearanceLoaded = _loadAppearance();
+    _utilityLayoutLoaded = _loadUtilityLayout();
+    _navigationLayoutLoaded = _loadNavigationLayout();
 
     _handlerSubscriptions.add(
       _audioHandler.playbackState.listen((state) {
@@ -3422,6 +3478,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
                   bottom: _showNowPlaying ? 5 : 0,
                 ),
                 child: PlayerNavigation(
+                  layout: _navigationLayout,
                   selectedIndex: _showNowPlaying ? null : _bottomNavIndex,
                   glass: _appearance.glass,
                   onSelected: _onBottomNavTap,
@@ -3475,7 +3532,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
               minHeight: 2,
               value: total > 0 ? (elapsed / total).clamp(0.0, 1.0).toDouble() : 0,
               backgroundColor: const Color(0x33FFFFFF),
-              color: playerAccent,
+              color: _appearance.accent.color,
             );
           },
         ),
@@ -3881,6 +3938,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     onShowLyrics: (value) => setState(() => _showLyrics = value),
     swipeRegion: _playerSwipeRegion,
     utilityButton: _buildPlayerUtilityButton,
+    utilityLayout: _utilityLayout,
     onFullLyrics: _openFullLyrics,
     sleepTimerActive: _sleepTimerActive,
     onSleepTimer: _showSleepTimerDialog,
@@ -3908,7 +3966,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
   }) {
     return PlayerGlassSurface(
       enabled: active && _appearance.glass,
-      tint: playerAccent.withValues(alpha: 0.18),
+      tint: _appearance.accent.color.withValues(alpha: 0.18),
       inset: const EdgeInsets.symmetric(vertical: 4),
       child: IconButton(
         tooltip: label,
@@ -3922,7 +3980,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
         ),
         style: IconButton.styleFrom(
           backgroundColor: active && !_appearance.glass
-              ? playerAccent.withValues(alpha: 0.20)
+              ? _appearance.accent.color.withValues(alpha: 0.20)
               : Colors.transparent,
           fixedSize: const Size(60, 40),
           minimumSize: const Size(0, 40),
@@ -3953,7 +4011,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Slider(
-                  activeColor: playerAccent,
+                  activeColor: _appearance.accent.color,
                   value: maxMs > 0 ? valueMs.toDouble() : 0,
                   max: maxMs > 0 ? maxMs.toDouble() : 1,
                   onChanged: maxMs <= 0
