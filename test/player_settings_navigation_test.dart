@@ -3,13 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_music_player/player_appearance.dart';
 import 'package:my_music_player/player_glass_surface.dart';
 import 'package:my_music_player/player_navigation.dart';
+import 'package:my_music_player/player_navigation_layout.dart';
 import 'package:my_music_player/player_settings_page.dart';
+import 'package:my_music_player/player_utility_layout.dart';
 
 void main() {
   testWidgets('settings nav selects settings and returns the requested tab', (
     tester,
   ) async {
     int? destination;
+    PlayerNavigationLayout? saved;
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -19,6 +22,10 @@ void main() {
                 MaterialPageRoute(
                   builder: (_) => PlayerSettingsPage(
                     appearance: const PlayerAppearance(glass: true),
+                    navigationLayout: const PlayerNavigationLayout().move(2, 0),
+                    onNavigationLayoutChanged: (layout) async => saved = layout,
+                    utilityLayout: const PlayerUtilityLayout(),
+                    onUtilityLayoutChanged: (_) async {},
                     returnsToPlayer: true,
                     songs: const [],
                     onPlay: (_) async {},
@@ -43,15 +50,28 @@ void main() {
         find.descendant(of: nav, matching: find.byType(PlayerGlassSurface)),
       );
       expect(surfaces.map((surface) => surface.enabled), [
-        false,
-        false,
         true,
+        false,
+        false,
         false,
       ]);
 
       await tester.tap(find.byTooltip('設定'));
       await tester.pumpAndSettle();
       expect(nav, findsOneWidget);
+
+      if (entry.key == 0) {
+        final moveRight = find.byTooltip('設定を右へ移動');
+        await tester.scrollUntilVisible(moveRight, 160);
+        await tester.pumpAndSettle();
+        await tester.tap(moveRight);
+        await tester.pumpAndSettle();
+        expect(saved?.order.first, PlayerNavigationItem.library);
+        expect(
+          tester.getCenter(find.byTooltip('設定')).dx,
+          greaterThan(tester.getCenter(find.byTooltip('ライブラリ')).dx),
+        );
+      }
 
       await tester.tap(find.byTooltip(entry.value));
       await tester.pumpAndSettle();

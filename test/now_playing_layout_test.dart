@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_music_player/artwork_image_cache.dart';
 import 'package:my_music_player/now_playing_panel.dart';
+import 'package:my_music_player/player_utility_layout.dart';
 import 'package:on_audio_query_pluse/on_audio_query.dart';
 
 void main() {
@@ -16,65 +17,63 @@ void main() {
     const audioInfo = 'FLAC · 24-bit · 96 kHz';
     final height = ValueNotifier(680.0);
     addTearDown(height.dispose);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MediaQuery(
-          data: const MediaQueryData(viewPadding: EdgeInsets.only(top: 24)),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ValueListenableBuilder<double>(
-              valueListenable: height,
-              builder: (_, viewportHeight, child) =>
-                  SizedBox(width: 393, height: viewportHeight, child: child),
-              child: Material(
-                child: NowPlayingPanel(
-                  song: SongModel({
-                    '_id': 42,
-                    '_data': '/example.flac',
-                    'title': 'Example',
-                    'artist': 'Artist',
-                    'album': 'Album',
-                  }),
-                  showLyrics: false,
-                  lyricsRevision: 0,
-                  positions: const Stream.empty(),
-                  currentPosition: () => Duration.zero,
-                  onLyricsDiagnostic: (_) {},
-                  onShowLyrics: (_) {},
-                  swipeRegion: (child) => child,
-                  utilityButton: ({
-                    required icon,
-                    required label,
-                    required active,
-                    required onPressed,
-                  }) => SizedBox(width: 60, height: 48, child: Icon(icon)),
-                  onFullLyrics: () {},
-                  sleepTimerActive: false,
-                  onSleepTimer: () {},
-                  shuffleEnabled: false,
-                  onShuffle: () {},
-                  repeatMode: AudioServiceRepeatMode.none,
-                  onRepeat: () {},
-                  seekBar: () => const SizedBox(
-                    key: ValueKey('seek-and-times'),
-                    height: 64,
-                  ),
-                  queueEmpty: false,
-                  onPrevious: () {},
-                  onNext: () {},
-                  onPointer: (_, _, _) {},
-                  loadingTrack: false,
-                  onTogglePlayback: () {},
-                  playerStates: const Stream.empty(),
-                  audioInfo: audioInfo,
-                  error: null,
-                ),
+    Widget player(PlayerUtilityLayout layout) => MaterialApp(
+      home: MediaQuery(
+        data: const MediaQueryData(viewPadding: EdgeInsets.only(top: 24)),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ValueListenableBuilder<double>(
+            valueListenable: height,
+            builder: (_, viewportHeight, child) =>
+                SizedBox(width: 393, height: viewportHeight, child: child),
+            child: Material(
+              child: NowPlayingPanel(
+                song: SongModel({
+                  '_id': 42,
+                  '_data': '/example.flac',
+                  'title': 'Example',
+                  'artist': 'Artist',
+                  'album': 'Album',
+                }),
+                showLyrics: false,
+                utilityLayout: layout,
+                lyricsRevision: 0,
+                positions: const Stream.empty(),
+                currentPosition: () => Duration.zero,
+                onLyricsDiagnostic: (_) {},
+                onShowLyrics: (_) {},
+                swipeRegion: (child) => child,
+                utilityButton: ({
+                  required icon,
+                  required label,
+                  required active,
+                  required onPressed,
+                }) => SizedBox(width: 60, height: 48, child: Icon(icon)),
+                onFullLyrics: () {},
+                sleepTimerActive: false,
+                onSleepTimer: () {},
+                shuffleEnabled: false,
+                onShuffle: () {},
+                repeatMode: AudioServiceRepeatMode.none,
+                onRepeat: () {},
+                seekBar: () =>
+                    const SizedBox(key: ValueKey('seek-and-times'), height: 64),
+                queueEmpty: false,
+                onPrevious: () {},
+                onNext: () {},
+                onPointer: (_, _, _) {},
+                loadingTrack: false,
+                onTogglePlayback: () {},
+                playerStates: const Stream.empty(),
+                audioInfo: audioInfo,
+                error: null,
               ),
             ),
           ),
         ),
       ),
     );
+    await tester.pumpWidget(player(const PlayerUtilityLayout()));
 
     final scrollView = find.byType(SingleChildScrollView);
     final audioFormat = find.text(audioInfo);
@@ -103,6 +102,31 @@ void main() {
     await tester.pump();
     expect(tester.getSize(cover), const Size.square(377));
     expect(780 - tester.getBottomLeft(audioFormat).dy, inInclusiveRange(0, 36));
+
+    final reordered = const PlayerUtilityLayout()
+        .move(3, 0)
+        .withVisibility(PlayerUtility.shuffle, false);
+    await tester.pumpWidget(player(reordered));
+    expect(find.byIcon(Icons.shuffle), findsNothing);
+    expect(
+      tester.getCenter(find.byIcon(Icons.repeat)).dx,
+      lessThan(tester.getCenter(find.byIcon(Icons.lyrics_outlined)).dx),
+    );
+
+    var hidden = reordered;
+    for (final button in PlayerUtility.values) {
+      hidden = hidden.withVisibility(button, false);
+    }
+    await tester.pumpWidget(player(hidden));
+    expect(find.byIcon(Icons.repeat), findsNothing);
+    expect(find.byIcon(Icons.lyrics_outlined), findsNothing);
+    expect(find.byIcon(Icons.timer_outlined), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Example')).dy -
+          tester.getBottomLeft(cover).dy,
+      lessThan(32),
+    );
+    await tester.pumpWidget(player(const PlayerUtilityLayout()));
 
     height.value = 450;
     await tester.pump();

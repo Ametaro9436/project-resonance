@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show Color;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_music_player/player_appearance.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +17,39 @@ void main() {
       expect(appearance.brightness, 1);
     },
   );
+
+  test('unsaved accent uses the original violet', () async {
+    SharedPreferences.setMockInitialValues({});
+    final appearance = await PlayerAppearance.load();
+    expect(appearance.accent, PlayerAccentColor.violet);
+    expect(appearance.accent.color, const Color(0xFF8A3FFC));
+  });
+
+  test(
+    'four-field appearance preserves all settings with default violet',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'player_appearance': ['true', 'pureBlack', '18', '0.8'],
+      });
+      final appearance = await PlayerAppearance.load();
+      expect(appearance.glass, isTrue);
+      expect(appearance.background, PlayerBackground.pureBlack);
+      expect(appearance.blur, 18);
+      expect(appearance.brightness, 0.8);
+      expect(appearance.accent, PlayerAccentColor.violet);
+    },
+  );
+
+  test('accent is saved by identifier and restored on reload', () async {
+    SharedPreferences.setMockInitialValues({});
+    await const PlayerAppearance(accent: PlayerAccentColor.cyan).save();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('player_appearance')?.last, 'cyan');
+    SharedPreferences.resetStatic();
+    final appearance = await PlayerAppearance.load();
+    expect(appearance.accent, PlayerAccentColor.cyan);
+    expect(appearance.copyWith(glass: true).accent, PlayerAccentColor.cyan);
+  });
 
   test('legacy disabled artwork maps to the standard background', () async {
     SharedPreferences.setMockInitialValues({

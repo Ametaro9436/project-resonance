@@ -30,6 +30,7 @@ class PlaybackQueuePanel extends StatelessWidget {
   final void Function(int, MediaItem, bool) onPlay;
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
     return Column(
       children: [
         Padding(
@@ -92,8 +93,8 @@ class PlaybackQueuePanel extends StatelessWidget {
                             borderRadius: playerArtworkRadius,
                           ),
                           selected: selected,
-                          selectedTileColor: playerAccent.withValues(alpha: 0.20),
-                          selectedColor: playerAccent,
+                          selectedTileColor: accent.withValues(alpha: 0.20),
+                          selectedColor: accent,
                           leading: SizedBox(
                             width: 44,
                             height: 44,
@@ -179,6 +180,7 @@ class SavedPlaylistsPanel extends StatelessWidget {
   final Widget Function() coverPlaceholder;
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
     return Column(
       children: [
         Padding(
@@ -192,9 +194,7 @@ class SavedPlaylistsPanel extends StatelessWidget {
                 onPressed: onCreate,
                 icon: const Icon(Icons.add),
                 label: const Text('作成'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: playerAccent,
-                ),
+                style: FilledButton.styleFrom(backgroundColor: accent),
               ),
             ],
           ),
@@ -228,10 +228,7 @@ class SavedPlaylistsPanel extends StatelessWidget {
                         .whereType<SongModel>()
                         .toList();
                     return ExpansionTile(
-                      leading: const Icon(
-                        Icons.queue_music_rounded,
-                        color: playerAccent,
-                      ),
+                      leading: Icon(Icons.queue_music_rounded, color: accent),
                       title: Text(entry.key),
                       subtitle: Text('${playlistSongs.length} 曲'),
                       trailing: PopupMenuButton<String>(

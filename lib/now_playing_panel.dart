@@ -8,6 +8,7 @@ import 'package:on_audio_query_pluse/on_audio_query.dart';
 import 'artwork_image_cache.dart';
 import 'lyrics_panel.dart';
 import 'player_visual_style.dart';
+import 'player_utility_layout.dart';
 
 class NowPlayingPanel extends StatelessWidget {
   const NowPlayingPanel({
@@ -21,6 +22,7 @@ class NowPlayingPanel extends StatelessWidget {
     required this.onShowLyrics,
     required this.swipeRegion,
     required this.utilityButton,
+    this.utilityLayout = const PlayerUtilityLayout(),
     required this.onFullLyrics,
     required this.sleepTimerActive,
     required this.onSleepTimer,
@@ -58,6 +60,7 @@ class NowPlayingPanel extends StatelessWidget {
     required VoidCallback onPressed,
   })
   utilityButton;
+  final PlayerUtilityLayout utilityLayout;
   final VoidCallback onFullLyrics,
       onSleepTimer,
       onShuffle,
@@ -74,12 +77,14 @@ class NowPlayingPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
     final song = this.song;
 
     if (song == null) {
       return const Center(child: Text('曲を選択してください'));
     }
 
+    final visibleButtons = utilityLayout.visibleButtons;
     return LayoutBuilder(
       builder: (context, constraints) {
         final topInset = MediaQuery.viewPaddingOf(context).top;
@@ -161,44 +166,48 @@ class NowPlayingPanel extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Column(
                   children: [
-                    SizedBox(height: 6 + extraGap),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        utilityButton(
-                          icon: Icons.lyrics_outlined,
-                          label: '全画面歌詞',
-                          active: showLyrics,
-                          onPressed: onFullLyrics,
-                        ),
-                        utilityButton(
-                          icon: Icons.timer_outlined,
-                          label: 'スリープタイマー',
-                          active: sleepTimerActive,
-                          onPressed: onSleepTimer,
-                        ),
-                        utilityButton(
-                          icon: Icons.shuffle,
-                          label: 'シャッフル',
-                          active: shuffleEnabled,
-                          onPressed: onShuffle,
-                        ),
-                        utilityButton(
-                          icon: repeatMode == AudioServiceRepeatMode.one
-                              ? Icons.repeat_one
-                              : Icons.repeat,
-                          label: repeatMode == AudioServiceRepeatMode.one
-                              ? '1曲リピート'
-                              : repeatMode == AudioServiceRepeatMode.all
-                              ? '全曲リピート'
-                              : 'リピートOFF',
-                          active: repeatMode != AudioServiceRepeatMode.none,
-                          onPressed: onRepeat,
-                        ),
-                      ],
-                    ),
-
+                    if (visibleButtons.isNotEmpty) ...[
+                      SizedBox(height: 6 + extraGap),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          for (final button in visibleButtons)
+                            switch (button) {
+                              PlayerUtility.lyrics => utilityButton(
+                                icon: Icons.lyrics_outlined,
+                                label: '全画面歌詞',
+                                active: showLyrics,
+                                onPressed: onFullLyrics,
+                              ),
+                              PlayerUtility.sleepTimer => utilityButton(
+                                icon: Icons.timer_outlined,
+                                label: 'スリープタイマー',
+                                active: sleepTimerActive,
+                                onPressed: onSleepTimer,
+                              ),
+                              PlayerUtility.shuffle => utilityButton(
+                                icon: Icons.shuffle,
+                                label: 'シャッフル',
+                                active: shuffleEnabled,
+                                onPressed: onShuffle,
+                              ),
+                              PlayerUtility.repeat => utilityButton(
+                                icon: repeatMode == AudioServiceRepeatMode.one
+                                    ? Icons.repeat_one
+                                    : Icons.repeat,
+                                label: repeatMode == AudioServiceRepeatMode.one
+                                    ? '1曲リピート'
+                                    : repeatMode == AudioServiceRepeatMode.all
+                                    ? '全曲リピート'
+                                    : 'リピートOFF',
+                                active:
+                                    repeatMode != AudioServiceRepeatMode.none,
+                                onPressed: onRepeat,
+                              ),
+                            },
+                        ],
+                      ),
+                    ],
                     SizedBox(height: 8 + extraGap),
 
                     swipeRegion(
@@ -287,7 +296,7 @@ class NowPlayingPanel extends StatelessWidget {
                             child: FilledButton(
                               onPressed: loadingTrack ? null : onTogglePlayback,
                               style: FilledButton.styleFrom(
-                                backgroundColor: playerAccent,
+                                backgroundColor: accent,
                                 foregroundColor: Colors.white,
                                 shape: const CircleBorder(),
                                 padding: EdgeInsets.zero,
