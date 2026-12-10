@@ -52,7 +52,10 @@ To install, download the APK on your Android device and open it. Android may ask
 - Playback queue and playlists
 - Local lyrics with synchronized display and editing
 - Lyrics backup and export
-- Album-art backgrounds
+- Appearance settings: Liquid Glass, pure black and album-art backgrounds
+- Accent color: six colors to choose from
+- Customizable Now Playing buttons: show, hide and reorder the utility buttons
+- Reorderable bottom navigation
 
 Tonexa plays music stored on your device. It does not provide music downloading or an online lyrics service.
 
@@ -65,9 +68,10 @@ You do not have to be a programmer to take part.
 - **Report a bug or suggest a feature:** open an [Issue](https://github.com/Ametaro9436/project-resonance/issues).
 - **Talk with us:** join the [Discussions](https://github.com/Ametaro9436/project-resonance/discussions) — ideas, questions and listening impressions are welcome.
 - **Test and share feedback:** try the release on your device and tell us what worked and what did not.
+- **Try the code yourself:** fork this repository and build a development APK with GitHub Actions — no local Flutter setup needed. See the [development APK guide](docs/dev-apk.md). The development build installs as a separate app (Tonexa Dev) alongside the official release.
 - **Develop with your AI assistant:** hand [AGENTS.md](AGENTS.md) to your AI (ChatGPT, Codex, Gemini, Copilot, …). It explains Tonexa's principles and rules, and includes a starter prompt for beginners.
 
-The source code of this release is published in this repository. Development continues in a separate workspace, and the verified source of each release will be published here. Issues, discussions and feedback are open ways to shape Tonexa — and they genuinely count as contributions. A pull-request workflow for code contributions is being prepared.
+The source code of this release is published in this repository. Development continues in a separate workspace, and the verified source of each release will be published here. Issues, discussions and feedback are open ways to shape Tonexa — and they genuinely count as contributions. Code contributions are not accepted as pull requests for now: development continues in a separate workspace, and good proposals from Issues and Discussions are implemented by the project and credited. This may open up as the project grows.
 
 ### Status
 

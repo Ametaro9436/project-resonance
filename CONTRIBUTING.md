@@ -31,13 +31,27 @@ Suggested issue labels (to be configured before public launch):
 
 ### Workflow
 
-1. Discuss substantial changes in an issue before implementation.
-2. Fork the repository when public, or use an authorized development branch.
-3. Keep changes focused and explain the reason for each change.
-4. Run `flutter pub get`, `flutter analyze lib` and `flutter test`.
-   Test on Android when possible and describe any untested behavior.
-5. Submit a pull request with a summary, test results and known limitations.
-6. Respond constructively to review feedback.
+For now, contributions are made through Issues and Discussions, not pull
+requests. Development continues in a separate workspace, and the verified
+source of each release is published in this repository. This keeps every
+published release verified, signed and license-checked.
+
+1. Report bugs and propose features or changes in an issue. Discuss
+   substantial changes there before anything is implemented.
+2. Questions, ideas and feedback are welcome in Discussions.
+3. Proposals that are adopted are implemented by the project in its
+   development workspace and published with the next release. Proposers
+   are credited (see Recognition below).
+4. To experiment with the code yourself, fork this repository and build a
+   development APK with GitHub Actions — no local Flutter setup is needed.
+   See the [development APK guide](docs/dev-apk.md). Please note that the
+   development build is a separate app (`Tonexa Dev`) and is not the
+   official release.
+5. Testing on real devices, translation, design and documentation are
+   contributions too. Share results in an issue or discussion, and
+   describe any behavior you could not test.
+
+This arrangement may open up to direct pull requests as the project grows.
 
 Do not commit credentials, signing keys, personal files, copyrighted music or
 lyrics, or private diagnostic logs. Redact identifying information from reports.
@@ -49,7 +63,7 @@ AI-assisted development and learning are welcome, including ChatGPT,
 GitHub Copilot and Gemini. The same review standards apply regardless of
 the tools used. Understand and verify your submission, test it, and respect
 privacy, security, copyright and licenses. Describe significant AI-generated
-changes in the pull request; never upload secrets or private data to AI tools.
+changes in your issue or proposal; never upload secrets or private data to AI tools.
 A ready-made guidance file for AI assistants is available as [AGENTS.md](AGENTS.md), including a copy-paste starter prompt for your first session.
 
 ### Governance and licensing
