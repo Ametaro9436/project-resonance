@@ -40,7 +40,7 @@ See [VISION.md](VISION.md) for the full vision and [ROADMAP.md](ROADMAP.md) for 
 
 Get the latest APK from the [Releases](https://github.com/Ametaro9436/project-resonance/releases) page.
 
-- Version 1.4.0 (latest GitHub release)
+- Version 1.5.0 (latest GitHub release)
 - Package: `com.tonexa.music`
 - Signed with the project's release key. The signing certificate SHA-256 is `CA:D3:4E:B8:23:98:41:EA:CB:2C:2D:82:1A:AE:59:1A:A5:2A:8B:CA:FF:05:7F:14:5D:2A:3D:80:79:F5:85:9C`, so you can verify that an APK really comes from this project.
 
@@ -54,8 +54,11 @@ To install, download the APK on your Android device and open it. Android may ask
 - Lyrics backup and export
 - Appearance settings: Liquid Glass, pure black and album-art backgrounds
 - Accent color: six colors to choose from
-- Customizable Now Playing buttons: show, hide and reorder the utility buttons
-- Reorderable bottom navigation
+- Quick Tools: choose up to four of eleven buttons for the Now Playing screen, in your order
+- UI modes: Original / Simple / Advanced presets switch your layout at once; tweak it and it becomes Custom
+- Bottom navigation: reorder tabs, or show and hide them (Settings always stays)
+- Lyrics search button: search lyrics on Google from the lyrics view
+- Adjustable feedback message display time
 
 Tonexa plays music stored on your device. It does not provide music downloading or an online lyrics service.
 
@@ -75,7 +78,7 @@ The source code of this release is published in this repository. Development con
 
 ### Status
 
-Phase 1 (Foundation): the latest release is v1.4.0. Features and stability will improve step by step. Google Play distribution is not available yet and may be considered in a later phase.
+Phase 1 (Foundation): the latest release is v1.5.0. Features and stability will improve step by step. Google Play distribution is not available yet and may be considered in a later phase.
 
 ### Licensing
 

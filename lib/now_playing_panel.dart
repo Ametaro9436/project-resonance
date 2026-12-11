@@ -24,12 +24,19 @@ class NowPlayingPanel extends StatelessWidget {
     required this.utilityButton,
     this.utilityLayout = const PlayerUtilityLayout(),
     required this.onFullLyrics,
+    this.onGoogleLyricsSearch,
+    this.onInAppLyricsSearch,
     required this.sleepTimerActive,
     required this.onSleepTimer,
     required this.shuffleEnabled,
     required this.onShuffle,
     required this.repeatMode,
     required this.onRepeat,
+    this.onEditLyrics,
+    this.onAppearance,
+    this.onQueue,
+    this.onSearch,
+    this.onSettings,
     required this.seekBar,
     required this.queueEmpty,
     required this.onPrevious,
@@ -48,6 +55,10 @@ class NowPlayingPanel extends StatelessWidget {
       queueEmpty,
       loadingTrack;
   final int lyricsRevision;
+  final ValueChanged<SongModel>? onEditLyrics;
+  final VoidCallback? onAppearance, onQueue, onSearch, onSettings;
+  final ValueChanged<SongModel>? onGoogleLyricsSearch;
+  final ValueChanged<SongModel>? onInAppLyricsSearch;
   final Stream<Duration> positions;
   final Duration Function() currentPosition;
   final void Function(Map<String, Object?>) onLyricsDiagnostic;
@@ -57,7 +68,7 @@ class NowPlayingPanel extends StatelessWidget {
     required IconData icon,
     required String label,
     required bool active,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
   })
   utilityButton;
   final PlayerUtilityLayout utilityLayout;
@@ -84,7 +95,7 @@ class NowPlayingPanel extends StatelessWidget {
       return const Center(child: Text('曲を選択してください'));
     }
 
-    final visibleButtons = utilityLayout.visibleButtons;
+    final visibleButtons = utilityLayout.order;
     return LayoutBuilder(
       builder: (context, constraints) {
         final topInset = MediaQuery.viewPaddingOf(context).top;
@@ -120,6 +131,12 @@ class NowPlayingPanel extends StatelessWidget {
                         key: ValueKey(song.data),
                         path: song.data,
                         reloadToken: lyricsRevision,
+                        onGoogleSearch: onGoogleLyricsSearch == null
+                            ? null
+                            : () => onGoogleLyricsSearch!(song),
+                        onSearch: onInAppLyricsSearch == null
+                            ? null
+                            : () => onInAppLyricsSearch!(song),
                         positions: positions,
                         currentPosition: currentPosition,
                         onDiagnostic: (fields) =>
@@ -203,6 +220,54 @@ class NowPlayingPanel extends StatelessWidget {
                                 active:
                                     repeatMode != AudioServiceRepeatMode.none,
                                 onPressed: onRepeat,
+                              ),
+                              PlayerUtility.editLyrics => utilityButton(
+                                icon: Icons.edit_note,
+                                label: button.label,
+                                active: false,
+                                onPressed: onEditLyrics == null
+                                    ? null
+                                    : () => onEditLyrics!(song),
+                              ),
+                              PlayerUtility.googleLyrics => utilityButton(
+                                icon: Icons.open_in_new,
+                                label: button.label,
+                                active: false,
+                                onPressed: onGoogleLyricsSearch == null
+                                    ? null
+                                    : () => onGoogleLyricsSearch!(song),
+                              ),
+                              PlayerUtility.inAppLyrics => utilityButton(
+                                icon: Icons.manage_search,
+                                label: button.label,
+                                active: false,
+                                onPressed: onInAppLyricsSearch == null
+                                    ? null
+                                    : () => onInAppLyricsSearch!(song),
+                              ),
+                              PlayerUtility.appearance => utilityButton(
+                                icon: Icons.palette_outlined,
+                                label: button.label,
+                                active: false,
+                                onPressed: onAppearance,
+                              ),
+                              PlayerUtility.queue => utilityButton(
+                                icon: Icons.queue_music_rounded,
+                                label: button.label,
+                                active: false,
+                                onPressed: onQueue,
+                              ),
+                              PlayerUtility.search => utilityButton(
+                                icon: Icons.search,
+                                label: button.label,
+                                active: false,
+                                onPressed: onSearch,
+                              ),
+                              PlayerUtility.settings => utilityButton(
+                                icon: Icons.settings_outlined,
+                                label: button.label,
+                                active: false,
+                                onPressed: onSettings,
                               ),
                             },
                         ],

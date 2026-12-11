@@ -2,7 +2,7 @@ name: my_music_player
 description: "Tonexa — Project Resonance, a community-driven Android music player."
 publish_to: 'none'
 
-version: 1.4.0+7
+version: 1.5.0+8
 
 environment:
   sdk: ^3.13.7

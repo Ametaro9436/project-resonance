@@ -31,7 +31,7 @@ class PlayerNavigation extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        for (final item in layout.order)
+        for (final item in layout.visibleItems)
           Flexible(
             child: SizedBox(
               width: 64,

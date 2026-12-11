@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_music_player/player_appearance.dart';
+import 'package:my_music_player/operation_message.dart';
 import 'package:my_music_player/player_glass_surface.dart';
 import 'package:my_music_player/player_navigation.dart';
 import 'package:my_music_player/player_navigation_layout.dart';
@@ -21,10 +22,13 @@ void main() {
               destination = await Navigator.of(context).push<int>(
                 MaterialPageRoute(
                   builder: (_) => PlayerSettingsPage(
+                    messageDuration: OperationMessageDuration.standard,
+                    onMessageDurationChanged: (_) async {},
                     appearance: const PlayerAppearance(glass: true),
                     navigationLayout: const PlayerNavigationLayout().move(2, 0),
                     onNavigationLayoutChanged: (layout) async => saved = layout,
                     utilityLayout: const PlayerUtilityLayout(),
+                    onUiLayoutsChanged: (_, _) async {},
                     onUtilityLayoutChanged: (_) async {},
                     returnsToPlayer: true,
                     songs: const [],
@@ -71,6 +75,16 @@ void main() {
           tester.getCenter(find.byTooltip('設定')).dx,
           greaterThan(tester.getCenter(find.byTooltip('ライブラリ')).dx),
         );
+
+        final toggle = find.byTooltip('再生キューを表示');
+        await tester.scrollUntilVisible(toggle, 160);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: nav, matching: find.byTooltip('再生キュー')),
+          findsNothing,
+        );
+        expect(saved?.isVisible(PlayerNavigationItem.queue), isFalse);
       }
 
       await tester.tap(find.byTooltip(entry.value));

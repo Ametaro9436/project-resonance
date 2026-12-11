@@ -3,9 +3,11 @@ import 'package:on_audio_query_pluse/on_audio_query.dart';
 import 'lyrics_preferences.dart';
 import 'lyrics_transfer.dart';
 import 'player_appearance.dart';
+import 'operation_message.dart';
 import 'player_navigation.dart';
 import 'player_navigation_layout.dart';
 import 'player_utility_layout.dart';
+import 'player_ui_mode.dart';
 
 class PlayerSettingsPage extends StatefulWidget {
   const PlayerSettingsPage({
@@ -13,9 +15,13 @@ class PlayerSettingsPage extends StatefulWidget {
     required this.appearance,
     required this.utilityLayout,
     required this.onUtilityLayoutChanged,
+    required this.onUiLayoutsChanged,
     required this.navigationLayout,
+    required this.messageDuration,
+    required this.onMessageDurationChanged,
     required this.onNavigationLayoutChanged,
     this.returnsToPlayer = false,
+    this.appearanceOnly = false,
     required this.songs,
     required this.onPlay,
     required this.onAppearanceChanged,
@@ -23,9 +29,14 @@ class PlayerSettingsPage extends StatefulWidget {
   final PlayerAppearance appearance;
   final PlayerUtilityLayout utilityLayout;
   final PlayerNavigationLayout navigationLayout;
+  final OperationMessageDuration messageDuration;
+  final Future<void> Function(OperationMessageDuration) onMessageDurationChanged;
   final Future<void> Function(PlayerNavigationLayout) onNavigationLayoutChanged;
   final Future<void> Function(PlayerUtilityLayout) onUtilityLayoutChanged;
+  final Future<void> Function(PlayerUtilityLayout, PlayerNavigationLayout)
+      onUiLayoutsChanged;
   final bool returnsToPlayer;
+  final bool appearanceOnly;
   final List<SongModel> songs;
   final Future<void> Function(SongModel) onPlay;
   final Future<void> Function(PlayerAppearance) onAppearanceChanged;
@@ -39,11 +50,80 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   late PlayerAppearance _savedAppearance = widget.appearance;
   late PlayerUtilityLayout _utilityLayout = widget.utilityLayout;
   late PlayerNavigationLayout _navigationLayout = widget.navigationLayout;
+  late OperationMessageDuration _messageDuration = widget.messageDuration;
   bool _busy = false;
 
-  Future<void> _moveNavigationItem(int from, int to) async {
+  Future<void> _confirmUiMode(PlayerUiMode mode) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(mode.label),
+        content: const Text('現在の配置を置き換えます。よろしいですか？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('適用'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final utility = mode.utilityLayout;
+    final navigation = mode.navigationLayout;
+    setState(() => _busy = true);
+    try {
+      await widget.onUiLayoutsChanged(utility, navigation);
+      if (mounted) {
+        setState(() {
+          _utilityLayout = utility;
+          _navigationLayout = navigation;
+        });
+      }
+    } catch (_) {
+      _message('設定を保存できませんでした');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _uiModeTile() {
+    final mode = PlayerUiMode.match(_utilityLayout, _navigationLayout);
+    return ListTile(
+      title: const Text('UIモード'),
+      subtitle: DropdownButton<PlayerUiMode>(
+        isExpanded: true,
+        value: mode,
+        hint: const Text('カスタム'),
+        items: [
+          for (final preset in PlayerUiMode.values)
+            DropdownMenuItem(value: preset, child: Text(preset.label)),
+        ],
+        onChanged: _busy ? null : (value) {
+          if (value != null && value != mode) _confirmUiMode(value);
+        },
+      ),
+    );
+  }
+
+  Future<void> _saveMessageDuration(OperationMessageDuration duration) async {
+    setState(() => _busy = true);
+    try {
+      await widget.onMessageDurationChanged(duration);
+      if (mounted) setState(() => _messageDuration = duration);
+    } catch (_) {
+      _message('設定を保存できませんでした');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _saveNavigationLayout(PlayerNavigationLayout layout) async {
     final previous = _navigationLayout;
-    final layout = previous.move(from, to);
     setState(() {
       _navigationLayout = layout;
       _busy = true;
@@ -74,29 +154,31 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
     }
   }
 
-  Widget _utilityLayoutTile(int index, PlayerUtility button) => Row(
-    children: [
-      Expanded(
-        child: SwitchListTile(
-          title: Text(button.label),
-          value: _utilityLayout.isVisible(button),
-          onChanged: _busy ? null : (visible) =>
-              _saveUtilityLayout(_utilityLayout.withVisibility(button, visible)),
+  Widget _utilityLayoutTile(int index, PlayerUtility button) => ListTile(
+    title: Text(button.label),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.keyboard_arrow_left),
+          tooltip: '${button.label}を左へ移動',
+          onPressed: _busy || index == 0 ? null : () =>
+              _saveUtilityLayout(_utilityLayout.move(index, index - 1)),
         ),
-      ),
-      IconButton(
-        icon: const Icon(Icons.keyboard_arrow_left),
-        tooltip: '${button.label}を左へ移動',
-        onPressed: _busy || index == 0 ? null : () =>
-            _saveUtilityLayout(_utilityLayout.move(index, index - 1)),
-      ),
-      IconButton(
-        icon: const Icon(Icons.keyboard_arrow_right),
-        tooltip: '${button.label}を右へ移動',
-        onPressed: _busy || index == _utilityLayout.order.length - 1 ? null : () =>
-            _saveUtilityLayout(_utilityLayout.move(index, index + 1)),
-      ),
-    ],
+        IconButton(
+          icon: const Icon(Icons.keyboard_arrow_right),
+          tooltip: '${button.label}を右へ移動',
+          onPressed: _busy || index == _utilityLayout.order.length - 1 ? null : () =>
+              _saveUtilityLayout(_utilityLayout.move(index, index + 1)),
+        ),
+        IconButton(
+          icon: const Icon(Icons.remove_circle_outline),
+          tooltip: '${button.label}を削除',
+          onPressed: _busy ? null : () =>
+              _saveUtilityLayout(_utilityLayout.remove(button)),
+        ),
+      ],
+    ),
   );
 
   void _message(String text) {
@@ -203,35 +285,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('設定'),
-      leading: widget.returnsToPlayer ? IconButton(
-        tooltip: '再生画面に戻る',
-        icon: const Icon(Icons.keyboard_arrow_down_rounded),
-        onPressed: () => Navigator.maybePop(context),
-      ) : null,
-    ),
-    bottomNavigationBar: SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-        child: PlayerNavigation(
-          layout: _navigationLayout,
-          selectedIndex: PlayerNavigation.settingsIndex,
-          glass: _appearance.glass,
-          onSelected: (index) {
-            if (index != PlayerNavigation.settingsIndex) {
-              Navigator.pop(context, index);
-            }
-          },
-        ),
-      ),
-    ),
-    body: SafeArea(bottom: false, child: ListView(children: [
-      if (_busy) const LinearProgressIndicator(),
-      const ListTile(title: Text('外観')),
+  List<Widget> _appearanceControls() => [
       ListTile(
         title: const Text('アクセントカラー'),
         subtitle: Wrap(
@@ -283,35 +337,153 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
           update: (value) => _appearance.copyWith(brightness: value),
         ),
       ],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.appearanceOnly) {
+      return AlertDialog(
+        title: const Text('外観設定'),
+        scrollable: true,
+        content: SizedBox(
+          width: 360,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_busy) const LinearProgressIndicator(),
+              ..._appearanceControls(),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('閉じる'),
+          ),
+        ],
+      );
+    }
+    return _buildSettingsPage(context);
+  }
+
+  Widget _buildSettingsPage(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('設定'),
+      leading: widget.returnsToPlayer ? IconButton(
+        tooltip: '再生画面に戻る',
+        icon: const Icon(Icons.keyboard_arrow_down_rounded),
+        onPressed: () => Navigator.maybePop(context),
+      ) : null,
+    ),
+    bottomNavigationBar: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        child: PlayerNavigation(
+          layout: _navigationLayout,
+          selectedIndex: PlayerNavigation.settingsIndex,
+          glass: _appearance.glass,
+          onSelected: (index) {
+            if (index != PlayerNavigation.settingsIndex) {
+              Navigator.pop(context, index);
+            }
+          },
+        ),
+      ),
+    ),
+    body: SafeArea(bottom: false, child: ListView(children: [
+      if (_busy) const LinearProgressIndicator(),
+      const ListTile(title: Text('外観')),
+      ..._appearanceControls(),
+      const Divider(),
+      ListTile(
+        title: const Text('操作メッセージの表示時間'),
+        subtitle: DropdownButton<OperationMessageDuration>(
+          isExpanded: true,
+          value: _messageDuration,
+          items: [
+            for (final duration in OperationMessageDuration.values)
+              DropdownMenuItem(
+                value: duration,
+                child: Text('${duration.label}（${duration.seconds}秒）'),
+              ),
+          ],
+          onChanged: _busy ? null : (duration) {
+            if (duration != null) _saveMessageDuration(duration);
+          },
+        ),
+      ),
+      const Divider(),
+      _uiModeTile(),
       const Divider(),
       const ListTile(title: Text('再生画面のボタン')),
       for (final (index, button) in _utilityLayout.order.indexed)
         _utilityLayoutTile(index, button),
+      ListTile(
+        title: const Text('ボタンを追加'),
+        subtitle: Text('${_utilityLayout.order.length} / ${PlayerUtilityLayout.maxTools}'),
+        trailing: PopupMenuButton<PlayerUtility>(
+          tooltip: 'ボタンを追加',
+          icon: const Icon(Icons.add),
+          enabled: !_busy && _utilityLayout.canAdd,
+          onSelected: (tool) => _saveUtilityLayout(_utilityLayout.add(tool)),
+          itemBuilder: (_) => [
+            for (final tool in PlayerUtility.values)
+              if (!_utilityLayout.order.contains(tool))
+                PopupMenuItem(value: tool, child: Text(tool.label)),
+          ],
+        ),
+      ),
+      ListTile(
+        title: const Text('初期配置に戻す'),
+        leading: const Icon(Icons.restart_alt),
+        enabled: !_busy,
+        onTap: () => _saveUtilityLayout(const PlayerUtilityLayout()),
+      ),
       const Divider(),
       const ListTile(title: Text('下部ナビの並び替え')),
       for (final (index, item) in _navigationLayout.order.indexed)
         ListTile(
           title: Text(item.label),
+          subtitle: item == PlayerNavigationItem.settings
+              ? const Text('常時表示')
+              : null,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (item != PlayerNavigationItem.settings)
+                Tooltip(
+                  message: '${item.label}を表示',
+                  child: Switch(
+                    value: _navigationLayout.isVisible(item),
+                    onChanged: _busy ? null : (visible) => _saveNavigationLayout(
+                      _navigationLayout.withVisibility(item, visible),
+                    ),
+                  ),
+                ),
               IconButton(
                 icon: const Icon(Icons.keyboard_arrow_left),
                 tooltip: '${item.label}を左へ移動',
                 onPressed: _busy || index == 0
                     ? null
-                    : () => _moveNavigationItem(index, index - 1),
+                    : () => _saveNavigationLayout(_navigationLayout.move(index, index - 1)),
               ),
               IconButton(
                 icon: const Icon(Icons.keyboard_arrow_right),
                 tooltip: '${item.label}を右へ移動',
                 onPressed: _busy || index == _navigationLayout.order.length - 1
                     ? null
-                    : () => _moveNavigationItem(index, index + 1),
+                    : () => _saveNavigationLayout(_navigationLayout.move(index, index + 1)),
               ),
             ],
           ),
         ),
+      ListTile(
+        leading: const Icon(Icons.restart_alt),
+        title: const Text('下部ナビを初期配置に戻す'),
+        enabled: !_busy,
+        onTap: () => _saveNavigationLayout(const PlayerNavigationLayout()),
+      ),
       const Divider(),
       const ListTile(title: Text('歌詞')),
       ListTile(leading: const Icon(Icons.search), title: const Text('自動検索設定'),

@@ -3,7 +3,6 @@ import 'playback_queue_panel.dart';
 import 'local_music_library.dart';
 import 'core/local_music_source.dart';
 import 'library_search.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -31,6 +30,8 @@ import 'player_utility_painter.dart';
 import 'player_artwork_background.dart';
 import 'player_appearance.dart';
 import 'player_glass_surface.dart';
+import 'google_lyrics_search.dart';
+import 'operation_message.dart';
 import 'player_navigation.dart';
 import 'player_navigation_layout.dart';
 import 'player_utility_layout.dart';
@@ -1855,11 +1856,36 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
   PlayerNavigationLayout _navigationLayout = const PlayerNavigationLayout();
   late final Future<void> _navigationLayoutLoaded;
 
+  OperationMessageDuration _messageDuration = OperationMessageDuration.standard;
+  late final Future<void> _messageDurationLoaded;
+
+  Future<void> _loadMessageDuration() async {
+    try {
+      final duration = await OperationMessageDuration.load();
+      if (mounted) _messageDuration = duration;
+    } catch (_) {}
+  }
+
   Future<void> _loadNavigationLayout() async {
     try {
       final layout = await PlayerNavigationLayout.load();
-      if (mounted) setState(() => _navigationLayout = layout);
+      if (mounted) _applyNavigationLayout(layout, restoring: true);
     } catch (_) {}
+  }
+
+  void _applyNavigationLayout(
+    PlayerNavigationLayout layout, {
+    bool restoring = false,
+    PlayerUtilityLayout? utilityLayout,
+  }) {
+    setState(() {
+      if (utilityLayout != null) _utilityLayout = utilityLayout;
+      final wasVisible = _navigationLayout.isVisibleIndex(_bottomNavIndex);
+      _navigationLayout = layout;
+      if ((restoring || wasVisible) && !layout.isVisibleIndex(_bottomNavIndex)) {
+        _bottomNavIndex = layout.firstVisibleContentIndex;
+      }
+    });
   }
 
   Future<void> _loadUtilityLayout() async {
@@ -1881,20 +1907,38 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     widget.onAccentChanged(appearance.accent);
   }
 
-  Future<void> _showBackgroundSettings() async {
+  Future<void> _showBackgroundSettings({bool appearanceOnly = false}) async {
     await Future.wait([
       _appearanceLoaded,
       _utilityLayoutLoaded,
       _navigationLayoutLoaded,
+      _messageDurationLoaded,
     ]);
     if (!mounted) return;
-    final target = await Navigator.of(context).push(MaterialPageRoute<int>(builder: (_) => PlayerSettingsPage(
+    PlayerSettingsPage settingsPage(BuildContext _) => PlayerSettingsPage(
+      appearanceOnly: appearanceOnly,
       appearance: _appearance,
       utilityLayout: _utilityLayout,
       navigationLayout: _navigationLayout,
+      messageDuration: _messageDuration,
+      onMessageDurationChanged: (duration) async {
+        await duration.save();
+        if (mounted) _messageDuration = duration;
+      },
+      onUiLayoutsChanged: (utility, navigation) async {
+        final previousUtility = _utilityLayout;
+        await utility.save();
+        try {
+          await navigation.save();
+        } catch (_) {
+          await previousUtility.save();
+          rethrow;
+        }
+        if (mounted) _applyNavigationLayout(navigation, utilityLayout: utility);
+      },
       onNavigationLayoutChanged: (layout) async {
         await layout.save();
-        if (mounted) setState(() => _navigationLayout = layout);
+        if (mounted) _applyNavigationLayout(layout);
       },
       onUtilityLayoutChanged: (layout) async {
         await layout.save();
@@ -1907,7 +1951,14 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
         await appearance.save();
         if (mounted) _applyAppearance(appearance);
       },
-    )));
+    );
+    if (appearanceOnly) {
+      await showDialog<void>(context: context, builder: settingsPage);
+      return;
+    }
+    final target = await Navigator.of(context).push(
+      MaterialPageRoute<int>(builder: settingsPage),
+    );
     if (!mounted) return;
     setState(() => _lyricsRevision++);
     if (target != null) _onBottomNavTap(target);
@@ -1939,7 +1990,17 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
 
   Future<void> _cycleRepeat() async {
     final next = _repeatMode == AudioServiceRepeatMode.all ? AudioServiceRepeatMode.one : _repeatMode == AudioServiceRepeatMode.one ? AudioServiceRepeatMode.none : AudioServiceRepeatMode.all;
-    try { await _audioHandler.setRepeatMode(next); } catch (_) { if (mounted) _showMessage('リピートを変更できませんでした。'); }
+    try {
+      await _audioHandler.setRepeatMode(next);
+      if (!mounted) return;
+      _showMessage(switch (_audioHandler.playbackState.value.repeatMode) {
+        AudioServiceRepeatMode.one => '1曲リピートにしました。',
+        AudioServiceRepeatMode.none => 'リピートをオフにしました。',
+        _ => '全曲リピートにしました。',
+      });
+    } catch (_) {
+      if (mounted) _showMessage('リピートを変更できませんでした。');
+    }
   }
 
   Future<void> _playFromLyricsManagement(SongModel song) async {
@@ -1964,35 +2025,28 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     }
   }
 
-  Future<void> _searchLyrics(SongModel song) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Google で歌詞を検索'),
-        content: const Text('曲名とアーティスト名を Google に送信し、ブラウザで検索します。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('キャンセル'),
+  Future<void> _searchLyrics(SongModel song) => searchLyricsOnGoogle(
+    context,
+    title: song.title,
+    artist: song.artist,
+    onLaunchFailed: () => _showMessage('ブラウザを開けませんでした'),
+  );
+
+  Future<bool?> _openInAppLyricsSearch(BuildContext context, SongModel song) =>
+      Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => LyricsSearchPage(
+            path: song.data,
+            title: song.title,
+            artist: song.artist ?? '',
+            album: song.album ?? '',
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('検索'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    final uri = Uri.https('www.google.com', '/search', {
-      'q': '${song.title} ${song.artist ?? ''} 歌詞',
-    });
-    try {
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
-        _showMessage('ブラウザを開けませんでした');
-      }
-    } catch (_) {
-      if (mounted) _showMessage('ブラウザを開けませんでした');
-    }
+        ),
+      );
+
+  Future<void> _searchEmbeddedLyrics(SongModel song) async {
+    final changed = await _openInAppLyricsSearch(context, song);
+    if (changed == true && mounted) setState(() => _lyricsRevision++);
   }
 
   int _lyricsRevision = 0;
@@ -2017,7 +2071,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
                   final changed = await LyricsPreferences.adjust(context, song.data);
                   if (changed && context.mounted) { refresh(() => reloadToken++); if (mounted) setState(() => _lyricsRevision++); }
                 } else if (value == 'in_app_search') {
-                  final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => LyricsSearchPage(path: song.data, title: song.title, artist: song.artist ?? '', album: song.album ?? '')));
+                  final changed = await _openInAppLyricsSearch(context, song);
                   if (changed == true && context.mounted) { refresh(() => reloadToken++); if (mounted) setState(() => _lyricsRevision++); }
                 } else if (value == 'search') { await _searchLyrics(song); } else { refresh(() => reloadToken++); }
               },
@@ -2028,8 +2082,8 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
             _playerBackground(song),
             SafeArea(child: Column(children: [
               ListTile(leading: SizedBox(width: 48, height: 48, child: CachedArtworkWidget(id: song.albumId ?? song.id, type: song.albumId == null ? ArtworkType.AUDIO : ArtworkType.ALBUM, nullArtworkWidget: _coverPlaceholder())), title: Text(song.artist ?? '', maxLines: 1, overflow: TextOverflow.ellipsis), subtitle: Text(song.album ?? '', maxLines: 1, overflow: TextOverflow.ellipsis)),
-              Expanded(child: LyricsPanel(key: ValueKey(song.data), path: song.data, reloadToken: reloadToken, onSearch: () async {
-                final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => LyricsSearchPage(path: song.data, title: song.title, artist: song.artist ?? '', album: song.album ?? '')));
+              Expanded(child: LyricsPanel(key: ValueKey(song.data), path: song.data, reloadToken: reloadToken, onGoogleSearch: () => _searchLyrics(song), onSearch: () async {
+                final changed = await _openInAppLyricsSearch(context, song);
                 if (changed == true && context.mounted) { refresh(() => reloadToken++); if (mounted) setState(() => _lyricsRevision++); }
               }, positions: _player.positionStream, currentPosition: () => _player.position, fullScreen: true, onClose: () {}, onDiagnostic: (fields) => _logDiagnostic('LYRICS_RESULT', fields: {...fields, 'songId': song.id}))),
               ClipRRect(borderRadius: BorderRadius.circular(18), child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14), child: ColoredBox(color: const Color(0x99302939), child: Column(mainAxisSize: MainAxisSize.min, children: [_buildMiniPlayer(), _buildMiniProgress()])))),
@@ -2139,6 +2193,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     _appearanceLoaded = _loadAppearance();
     _utilityLayoutLoaded = _loadUtilityLayout();
     _navigationLayoutLoaded = _loadNavigationLayout();
+    _messageDurationLoaded = _loadMessageDuration();
 
     _handlerSubscriptions.add(
       _audioHandler.playbackState.listen((state) {
@@ -2777,9 +2832,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
   void _showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    showOperationMessage(context, message, _messageDuration);
   }
 
   Future<void> _shareDiagnosticLogs() async {
@@ -3144,8 +3197,14 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 
-  bool get _canSwipeBack =>
-      _showNowPlaying || _bottomNavIndex != 0 || _page == 'albumSongs' || _page == 'artistAlbums';
+  int get _visibleBackIndex => _navigationLayout.isVisibleIndex(_previousBottomNavIndex)
+      ? _previousBottomNavIndex
+      : _navigationLayout.firstVisibleContentIndex;
+
+  bool get _canSwipeBack => _showNowPlaying ||
+      (_bottomNavIndex == 1 && (_searchAlbum != null || _searchArtist != null)) ||
+      (_bottomNavIndex != 0 && _bottomNavIndex != _visibleBackIndex) ||
+      (_bottomNavIndex == 0 && (_page == 'albumSongs' || _page == 'artistAlbums'));
 
   void _goBack() {
     setState(() {
@@ -3185,7 +3244,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
         return;
       }
       if (_bottomNavIndex != 0) {
-        _bottomNavIndex = _previousBottomNavIndex;
+        _bottomNavIndex = _visibleBackIndex;
         _previousBottomNavIndex = 0;
         return;
       }
@@ -3928,6 +3987,11 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     );
   }
 
+  Future<void> _editCurrentLyrics(SongModel song) async {
+    final changed = await openLyricsEditor(context, path: song.data, title: song.title);
+    if (changed == true && mounted) setState(() => _lyricsRevision++);
+  }
+
   Widget _buildNowPlayingScreen() => NowPlayingPanel(
     song: _currentSong,
     showLyrics: _showLyrics,
@@ -3940,12 +4004,19 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     utilityButton: _buildPlayerUtilityButton,
     utilityLayout: _utilityLayout,
     onFullLyrics: _openFullLyrics,
+    onGoogleLyricsSearch: _searchLyrics,
+    onInAppLyricsSearch: _searchEmbeddedLyrics,
     sleepTimerActive: _sleepTimerActive,
     onSleepTimer: _showSleepTimerDialog,
     shuffleEnabled: _shuffleEnabled,
     onShuffle: _toggleShuffle,
     repeatMode: _repeatMode,
     onRepeat: _cycleRepeat,
+    onEditLyrics: _editCurrentLyrics,
+    onAppearance: () => _showBackgroundSettings(appearanceOnly: true),
+    onQueue: () => _onBottomNavTap(3),
+    onSearch: () => _onBottomNavTap(1),
+    onSettings: _showBackgroundSettings,
     seekBar: _buildSeekBar,
     queueEmpty: _queue.isEmpty,
     onPrevious: _previousTrack,
@@ -3962,7 +4033,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     required IconData icon,
     required String label,
     required bool active,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
   }) {
     return PlayerGlassSurface(
       enabled: active && _appearance.glass,

@@ -4,8 +4,9 @@ import 'lyrics_database.dart';
 import 'lyrics_preferences.dart';
 
 class LyricsPanel extends StatefulWidget {
-  const LyricsPanel({super.key, required this.path, required this.positions, required this.onClose, this.onDiagnostic, this.fullScreen = false, this.currentPosition, this.reloadToken = 0, this.onSearch});
+  const LyricsPanel({super.key, required this.path, required this.positions, required this.onClose, this.onDiagnostic, this.fullScreen = false, this.currentPosition, this.reloadToken = 0, this.onSearch, this.onGoogleSearch});
   final VoidCallback? onSearch;
+  final VoidCallback? onGoogleSearch;
   final int reloadToken;
   final bool fullScreen;
   final String path;
@@ -78,19 +79,41 @@ class _LyricsPanelState extends State<LyricsPanel> {
           }
           final lyrics = snapshot.data;
           if (lyrics == null || lyrics.text.isEmpty) {
-            return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('歌詞が見つかりません'),
-              if (widget.fullScreen && widget.onSearch != null) FilledButton.icon(
-                onPressed: widget.onSearch,
-                icon: const Icon(Icons.search),
-                label: const Text('歌詞を検索（アプリ内）'),
+            if (widget.onGoogleSearch == null && widget.onSearch == null) {
+              return const Center(child: Text('歌詞が見つかりません'));
+            }
+            return Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('歌詞が見つかりません'),
+                    if (widget.onGoogleSearch != null)
+                      FilledButton.icon(
+                        onPressed: widget.onGoogleSearch,
+                        icon: const Icon(Icons.open_in_new),
+                        label: const Text('Googleで歌詞を検索'),
+                      ),
+                    if (widget.onSearch != null)
+                      FilledButton.icon(
+                        onPressed: widget.onSearch,
+                        icon: const Icon(Icons.search),
+                        label: const Text('アプリ内歌詞検索（テスト）'),
+                      ),
+                    TextButton.icon(
+                      onPressed: () => setState(_load),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('端末内の歌詞を再確認'),
+                    ),
+                    Text(
+                      'お好みの方法で歌詞を探せます。',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
-              if (widget.fullScreen) TextButton.icon(
-                onPressed: () => setState(_load),
-                icon: const Icon(Icons.refresh),
-                label: const Text('端末内の歌詞を再確認'),
-              ),
-            ]));
+            );
           }
           if (lyrics.lines.isEmpty) {
             return SingleChildScrollView(

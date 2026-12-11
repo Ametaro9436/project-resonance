@@ -105,7 +105,7 @@ void main() {
 
     final reordered = const PlayerUtilityLayout()
         .move(3, 0)
-        .withVisibility(PlayerUtility.shuffle, false);
+        .remove(PlayerUtility.shuffle);
     await tester.pumpWidget(player(reordered));
     expect(find.byIcon(Icons.shuffle), findsNothing);
     expect(
@@ -115,7 +115,7 @@ void main() {
 
     var hidden = reordered;
     for (final button in PlayerUtility.values) {
-      hidden = hidden.withVisibility(button, false);
+      hidden = hidden.remove(button);
     }
     await tester.pumpWidget(player(hidden));
     expect(find.byIcon(Icons.repeat), findsNothing);

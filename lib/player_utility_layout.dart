@@ -4,78 +4,103 @@ enum PlayerUtility {
   lyrics('全画面歌詞'),
   sleepTimer('スリープタイマー'),
   shuffle('シャッフル'),
-  repeat('リピート');
+  repeat('リピート'),
+  editLyrics('歌詞編集'),
+  googleLyrics('Googleで歌詞を検索'),
+  inAppLyrics('アプリ内歌詞検索（テスト）'),
+  appearance('外観設定'),
+  queue('再生キュー'),
+  search('検索'),
+  settings('設定');
 
   const PlayerUtility(this.label);
   final String label;
 }
 
 class PlayerUtilityLayout {
-  const PlayerUtilityLayout()
-    : order = PlayerUtility.values,
-      _hidden = const {};
+  const PlayerUtilityLayout() : order = _defaults;
 
-  PlayerUtilityLayout._(
-    Iterable<PlayerUtility> order,
-    Set<PlayerUtility> hidden,
-  ) : order = List.unmodifiable(order),
-      _hidden = Set.unmodifiable(hidden);
+  PlayerUtilityLayout._(Iterable<PlayerUtility> order)
+    : order = List.unmodifiable(order);
+
+  factory PlayerUtilityLayout.fromTools(List<PlayerUtility> tools) {
+    if (tools.length > maxTools || tools.toSet().length != tools.length) {
+      throw ArgumentError.value(
+        tools,
+        'tools',
+        'Expected up to four unique tools',
+      );
+    }
+    return PlayerUtilityLayout._(tools);
+  }
 
   static const _key = 'player_utility_layout';
+  static const maxTools = 4;
+  static const _defaults = [
+    PlayerUtility.lyrics,
+    PlayerUtility.sleepTimer,
+    PlayerUtility.shuffle,
+    PlayerUtility.repeat,
+  ];
 
   final List<PlayerUtility> order;
-  final Set<PlayerUtility> _hidden;
 
-  bool isVisible(PlayerUtility button) => !_hidden.contains(button);
+  bool get canAdd => order.length < maxTools;
 
-  Iterable<PlayerUtility> get visibleButtons => order.where(isVisible);
+  PlayerUtilityLayout add(PlayerUtility tool) => !canAdd || order.contains(tool)
+      ? this
+      : PlayerUtilityLayout._([...order, tool]);
 
-  PlayerUtilityLayout withVisibility(PlayerUtility button, bool visible) {
-    final hidden = {..._hidden};
-    if (visible) {
-      hidden.remove(button);
-    } else {
-      hidden.add(button);
-    }
-    return PlayerUtilityLayout._(order, hidden);
-  }
+  PlayerUtilityLayout remove(PlayerUtility tool) =>
+      PlayerUtilityLayout._(order.where((item) => item != tool));
 
   PlayerUtilityLayout move(int from, int to) {
     final reordered = [...order];
-    final button = reordered.removeAt(from);
-    reordered.insert(to, button);
-    return PlayerUtilityLayout._(reordered, _hidden);
+    final tool = reordered.removeAt(from);
+    reordered.insert(to, tool);
+    return PlayerUtilityLayout._(reordered);
   }
 
   static Future<PlayerUtilityLayout> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final stored = prefs.getStringList(_key);
-    if (stored == null) return const PlayerUtilityLayout();
+    final stored = prefs.get(_key);
+    if (stored is! List || stored.length > maxTools) {
+      return const PlayerUtilityLayout();
+    }
 
-    final buttonsByName = PlayerUtility.values.asNameMap();
-    final ordered = <PlayerUtility, bool>{};
-    for (final entry in stored) {
-      final fields = entry.split(':');
-      if (fields.length != 2) continue;
-      final button = buttonsByName[fields[0]];
-      final visible = bool.tryParse(fields[1]);
-      if (button != null && visible != null) {
-        ordered.putIfAbsent(button, () => visible);
+    final byName = PlayerUtility.values.asNameMap();
+    final legacy = stored.any(
+      (value) => value is String && value.contains(':'),
+    );
+    if (legacy && stored.length != _defaults.length) {
+      return const PlayerUtilityLayout();
+    }
+
+    final seen = <PlayerUtility>{};
+    final selected = <PlayerUtility>[];
+    for (final value in stored) {
+      if (value is! String) return const PlayerUtilityLayout();
+      final parts = value.split(':');
+      final tool = byName[parts.first];
+      if (tool == null || !seen.add(tool)) return const PlayerUtilityLayout();
+      if (legacy) {
+        if (parts.length != 2 || !_defaults.contains(tool)) {
+          return const PlayerUtilityLayout();
+        }
+        final visible = bool.tryParse(parts[1]);
+        if (visible == null) return const PlayerUtilityLayout();
+        if (visible) selected.add(tool);
+      } else {
+        selected.add(tool);
       }
     }
-    for (final button in PlayerUtility.values) {
-      ordered.putIfAbsent(button, () => true);
-    }
-    return PlayerUtilityLayout._(ordered.keys, {
-      for (final entry in ordered.entries)
-        if (!entry.value) entry.key,
-    });
+    return PlayerUtilityLayout._(selected);
   }
 
   Future<void> save() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = await prefs.setStringList(_key, [
-      for (final button in order) '${button.name}:${isVisible(button)}',
+      for (final tool in order) tool.name,
     ]);
     if (!saved) throw StateError('Could not save player utility layout');
   }
