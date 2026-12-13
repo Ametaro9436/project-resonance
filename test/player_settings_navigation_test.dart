@@ -65,6 +65,8 @@ void main() {
       expect(nav, findsOneWidget);
 
       if (entry.key == 0) {
+        await tester.tap(find.text('操作・配置'));
+        await tester.pumpAndSettle();
         final moveRight = find.byTooltip('設定を右へ移動');
         await tester.scrollUntilVisible(moveRight, 160);
         await tester.pumpAndSettle();

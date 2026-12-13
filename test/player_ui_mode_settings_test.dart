@@ -32,6 +32,8 @@ void main() {
       ),
     );
 
+    await tester.tap(find.text('かんたん設定'));
+    await tester.pumpAndSettle();
     final dropdown = find.byType(DropdownButton<PlayerUiMode>);
     await tester.scrollUntilVisible(dropdown, 160);
     await Scrollable.ensureVisible(tester.element(dropdown), alignment: 0.5);
@@ -62,5 +64,16 @@ void main() {
       PlayerUiMode.simple,
     );
     expect(find.byTooltip('再生キュー'), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(dropdown, findsNothing);
+    expect(find.byTooltip('再生キュー'), findsNothing);
+    await tester.tap(find.text('かんたん設定'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<DropdownButton<PlayerUiMode>>(dropdown).value,
+      PlayerUiMode.simple,
+    );
   });
 }

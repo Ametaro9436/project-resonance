@@ -13,6 +13,19 @@ import 'local_music_library.dart';
 import 'diagnostic_logger.dart';
 import 'notification_artwork.dart';
 
+bool shouldIgnoreExternalPlay({
+  required bool playing,
+  required ProcessingState processingState,
+}) =>
+    playing &&
+    processingState != ProcessingState.idle &&
+    processingState != ProcessingState.completed;
+
+bool shouldIgnoreExternalPause({
+  required bool playing,
+  required bool loadingTrack,
+}) => !playing && !loadingTrack;
+
 class MusicAudioHandler extends BaseAudioHandler {
   static const bool androidStopForegroundOnPause = false;
 
@@ -311,18 +324,53 @@ class MusicAudioHandler extends BaseAudioHandler {
       'loadingTrack': _loadingTrack,
       'elapsedUs': _diagnosticClock.elapsedMicroseconds,
     });
+    // Preserve the published-state toggle independently of explicit commands.
+    if (button == MediaButton.media) {
+      return playbackState.valueOrNull?.playing == true
+          ? _requestExternalPause()
+          : _requestExternalPlay();
+    }
     return super.click(button);
   }
 
   @override
-  Future<void> play() => _runTransition(
+  Future<void> play() {
+    final state = _player.playerState;
+    if (shouldIgnoreExternalPlay(
+      playing: state.playing,
+      processingState: state.processingState,
+    )) {
+      _diagnosticLogger.log('HANDLER_REDUNDANT_PLAY_IGNORED', fields: {
+        'source': 'externalMediaSession',
+        'processingState': state.processingState.name,
+      });
+      return Future<void>.value();
+    }
+    return _requestExternalPlay();
+  }
+
+  Future<void> _requestExternalPlay() => _runTransition(
     'externalMediaSession',
     'HANDLER_PLAY_REQUESTED',
     () => _playCurrent(source: 'externalMediaSession'),
   );
 
   @override
-  Future<void> pause() => _runCommand(
+  Future<void> pause() {
+    if (shouldIgnoreExternalPause(
+      playing: _player.playing,
+      loadingTrack: _loadingTrack,
+    )) {
+      _diagnosticLogger.log('HANDLER_REDUNDANT_PAUSE_IGNORED', fields: {
+        'source': 'externalMediaSession',
+        'processingState': _player.processingState.name,
+      });
+      return Future<void>.value();
+    }
+    return _requestExternalPause();
+  }
+
+  Future<void> _requestExternalPause() => _runCommand(
     'externalMediaSession',
     'HANDLER_PAUSE_REQUESTED',
     () => _pauseCurrent(source: 'externalMediaSession'),

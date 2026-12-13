@@ -9,6 +9,19 @@ import 'player_navigation_layout.dart';
 import 'player_utility_layout.dart';
 import 'player_ui_mode.dart';
 
+enum _SettingsCategory {
+  easy('かんたん設定', 'UIモード', Icons.tune),
+  appearance('表示・外観', 'カラー、Liquid Glass、背景', Icons.palette_outlined),
+  controls('操作・配置', '再生画面のボタン、下部ナビ、操作メッセージ', Icons.dashboard_customize_outlined),
+  lyrics('歌詞・データ', '自動検索、バックアップ・復元', Icons.lyrics_outlined);
+
+  const _SettingsCategory(this.title, this.description, this.icon);
+
+  final String title;
+  final String description;
+  final IconData icon;
+}
+
 class PlayerSettingsPage extends StatefulWidget {
   const PlayerSettingsPage({
     super.key,
@@ -53,6 +66,21 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   late OperationMessageDuration _messageDuration = widget.messageDuration;
   bool _busy = false;
 
+  // A pushed category route shares the settings snapshot with the top page.
+  final _settingsRevision = ValueNotifier(0);
+
+  void _updateSettings(VoidCallback update) {
+    setState(update);
+    _settingsRevision.value++;
+  }
+
+  @override
+  void dispose() {
+    _settingsRevision.dispose();
+    super.dispose();
+  }
+
+
   Future<void> _confirmUiMode(PlayerUiMode mode) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -75,11 +103,11 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
 
     final utility = mode.utilityLayout;
     final navigation = mode.navigationLayout;
-    setState(() => _busy = true);
+    _updateSettings(() => _busy = true);
     try {
       await widget.onUiLayoutsChanged(utility, navigation);
       if (mounted) {
-        setState(() {
+        _updateSettings(() {
           _utilityLayout = utility;
           _navigationLayout = navigation;
         });
@@ -87,7 +115,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
     } catch (_) {
       _message('設定を保存できませんでした');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) _updateSettings(() => _busy = false);
     }
   }
 
@@ -111,46 +139,46 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   }
 
   Future<void> _saveMessageDuration(OperationMessageDuration duration) async {
-    setState(() => _busy = true);
+    _updateSettings(() => _busy = true);
     try {
       await widget.onMessageDurationChanged(duration);
-      if (mounted) setState(() => _messageDuration = duration);
+      if (mounted) _updateSettings(() => _messageDuration = duration);
     } catch (_) {
       _message('設定を保存できませんでした');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) _updateSettings(() => _busy = false);
     }
   }
 
   Future<void> _saveNavigationLayout(PlayerNavigationLayout layout) async {
     final previous = _navigationLayout;
-    setState(() {
+    _updateSettings(() {
       _navigationLayout = layout;
       _busy = true;
     });
     try {
       await widget.onNavigationLayoutChanged(layout);
     } catch (_) {
-      if (mounted) setState(() => _navigationLayout = previous);
+      if (mounted) _updateSettings(() => _navigationLayout = previous);
       _message('設定を保存できませんでした');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) _updateSettings(() => _busy = false);
     }
   }
 
   Future<void> _saveUtilityLayout(PlayerUtilityLayout value) async {
     final previous = _utilityLayout;
-    setState(() {
+    _updateSettings(() {
       _utilityLayout = value;
       _busy = true;
     });
     try {
       await widget.onUtilityLayoutChanged(value);
     } catch (_) {
-      if (mounted) setState(() => _utilityLayout = previous);
+      if (mounted) _updateSettings(() => _utilityLayout = previous);
       _message('設定を保存できませんでした');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) _updateSettings(() => _busy = false);
     }
   }
 
@@ -186,7 +214,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   }
 
   Future<void> _saveAppearance(PlayerAppearance value) async {
-    setState(() {
+    _updateSettings(() {
       _appearance = value;
       _busy = true;
     });
@@ -194,10 +222,10 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
       await widget.onAppearanceChanged(value);
       _savedAppearance = value;
     } catch (_) {
-      if (mounted) setState(() => _appearance = _savedAppearance);
+      if (mounted) _updateSettings(() => _appearance = _savedAppearance);
       _message('設定を保存できませんでした');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) _updateSettings(() => _busy = false);
     }
   }
 
@@ -220,7 +248,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
         divisions: divisions,
         label: valueLabel,
         onChanged: _busy ? null : (value) {
-          setState(() => _appearance = update(value));
+          _updateSettings(() => _appearance = update(value));
         },
         onChangeEnd: _busy ? null : (value) => _saveAppearance(update(value)),
       ),
@@ -270,7 +298,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
   }
 
   Future<void> _transfer(bool restore) async {
-    setState(() => _busy = true);
+    _updateSettings(() => _busy = true);
     try {
       if (restore) {
         final count = await LyricsTransfer.restore(context, widget.songs.map((s) => s.data).toSet());
@@ -281,7 +309,7 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
     } catch (_) {
       _message(restore ? '復元できませんでした' : 'バックアップを保存できませんでした');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) _updateSettings(() => _busy = false);
     }
   }
 
@@ -366,16 +394,55 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
     return _buildSettingsPage(context);
   }
 
-  Widget _buildSettingsPage(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('設定'),
-      leading: widget.returnsToPlayer ? IconButton(
-        tooltip: '再生画面に戻る',
-        icon: const Icon(Icons.keyboard_arrow_down_rounded),
-        onPressed: () => Navigator.maybePop(context),
-      ) : null,
-    ),
-    bottomNavigationBar: SafeArea(
+  Widget _categoryHeading(BuildContext context, String title) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 16, 6),
+        child: Text(
+          title,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openCategory(_SettingsCategory category) async {
+    final destination = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (routeContext) => ValueListenableBuilder<int>(
+          valueListenable: _settingsRevision,
+          builder: (context, _, _) => Scaffold(
+            appBar: AppBar(
+              title: Semantics(header: true, child: Text(category.title)),
+            ),
+            bottomNavigationBar: _settingsNavigation(context),
+            body: SafeArea(
+              bottom: false,
+              child: ListView(
+                children: [
+                  if (_busy) const LinearProgressIndicator(),
+                  ...switch (category) {
+                    _SettingsCategory.easy => [_uiModeTile()],
+                    _SettingsCategory.appearance => _appearanceControls(),
+                    _SettingsCategory.controls => _controlSettings(),
+                    _SettingsCategory.lyrics => _lyricsSettings(context),
+                  },
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (destination != null && mounted) Navigator.pop(context, destination);
+  }
+
+  Widget _settingsNavigation(BuildContext context) => SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
@@ -390,32 +457,9 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
           },
         ),
       ),
-    ),
-    body: SafeArea(bottom: false, child: ListView(children: [
-      if (_busy) const LinearProgressIndicator(),
-      const ListTile(title: Text('外観')),
-      ..._appearanceControls(),
-      const Divider(),
-      ListTile(
-        title: const Text('操作メッセージの表示時間'),
-        subtitle: DropdownButton<OperationMessageDuration>(
-          isExpanded: true,
-          value: _messageDuration,
-          items: [
-            for (final duration in OperationMessageDuration.values)
-              DropdownMenuItem(
-                value: duration,
-                child: Text('${duration.label}（${duration.seconds}秒）'),
-              ),
-          ],
-          onChanged: _busy ? null : (duration) {
-            if (duration != null) _saveMessageDuration(duration);
-          },
-        ),
-      ),
-      const Divider(),
-      _uiModeTile(),
-      const Divider(),
+    );
+
+  List<Widget> _controlSettings() => [
       const ListTile(title: Text('再生画面のボタン')),
       for (final (index, button) in _utilityLayout.order.indexed)
         _utilityLayoutTile(index, button),
@@ -485,7 +529,26 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
         onTap: () => _saveNavigationLayout(const PlayerNavigationLayout()),
       ),
       const Divider(),
-      const ListTile(title: Text('歌詞')),
+      ListTile(
+        title: const Text('操作メッセージの表示時間'),
+        subtitle: DropdownButton<OperationMessageDuration>(
+          isExpanded: true,
+          value: _messageDuration,
+          items: [
+            for (final duration in OperationMessageDuration.values)
+              DropdownMenuItem(
+                value: duration,
+                child: Text('${duration.label}（${duration.seconds}秒）'),
+              ),
+          ],
+          onChanged: _busy ? null : (duration) {
+            if (duration != null) _saveMessageDuration(duration);
+          },
+        ),
+      ),
+  ];
+
+  List<Widget> _lyricsSettings(BuildContext context) => [
       ListTile(leading: const Icon(Icons.search), title: const Text('自動検索設定'),
         enabled: !_busy, trailing: const Icon(Icons.chevron_right),
         onTap: () => LyricsPreferences.showSettings(context)),
@@ -497,8 +560,30 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
       ListTile(leading: const Icon(Icons.restore), title: const Text('歌詞を復元'),
         subtitle: const Text('バックアップファイルを選択'),
         enabled: !_busy, onTap: () => _transfer(true)),
+  ];
+
+  Widget _buildSettingsPage(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('設定'),
+      leading: widget.returnsToPlayer ? IconButton(
+        tooltip: '再生画面に戻る',
+        icon: const Icon(Icons.keyboard_arrow_down_rounded),
+        onPressed: () => Navigator.maybePop(context),
+      ) : null,
+    ),
+    bottomNavigationBar: _settingsNavigation(context),
+    body: SafeArea(bottom: false, child: ListView(children: [
+      if (_busy) const LinearProgressIndicator(),
+      for (final category in _SettingsCategory.values)
+        ListTile(
+          leading: Icon(category.icon),
+          title: Text(category.title),
+          subtitle: Text(category.description),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _openCategory(category),
+        ),
       const Divider(),
-      const ListTile(title: Text('カスタマイズ・拡張機能')),
+      _categoryHeading(context, 'その他・アプリ情報'),
       ListTile(
         leading: const Icon(Icons.extension),
         title: const Text('プラグイン'),

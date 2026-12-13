@@ -99,11 +99,10 @@ class NowPlayingPanel extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final topInset = MediaQuery.viewPaddingOf(context).top;
-        final topPadding = topInset + (showLyrics ? 48 : 0);
         final coverGutters = showLyrics ? 48 : 16;
         // Reserve room for the controls below the cover. On a short screen
         // the minimum cover size takes priority and the controls can scroll.
-        final reservedHeight = showLyrics ? 414.0 : topInset + 342;
+        final reservedHeight = topInset + 342;
         final widthBasedSize = (constraints.maxWidth - coverGutters)
             .clamp(160.0, 500.0)
             .toDouble();
@@ -115,339 +114,372 @@ class NowPlayingPanel extends StatelessWidget {
         // minimum layout so the controls can scroll on short screens.
         final extraGap = showLyrics
             ? 0.0
-            : ((constraints.maxHeight - topPadding - coverSize - 354) / 5)
+            : ((constraints.maxHeight - topInset - coverSize - 354) / 5)
                   .clamp(0.0, 20.0)
                   .toDouble();
 
-        return SingleChildScrollView(
-          padding: EdgeInsets.only(top: topPadding, bottom: 12),
+        final controls = Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             children: [
-              showLyrics
-                  ? SizedBox(
-                      width: coverSize,
-                      height: coverSize,
-                      child: LyricsPanel(
-                        key: ValueKey(song.data),
-                        path: song.data,
-                        reloadToken: lyricsRevision,
-                        onGoogleSearch: onGoogleLyricsSearch == null
-                            ? null
-                            : () => onGoogleLyricsSearch!(song),
-                        onSearch: onInAppLyricsSearch == null
-                            ? null
-                            : () => onInAppLyricsSearch!(song),
-                        positions: positions,
-                        currentPosition: currentPosition,
-                        onDiagnostic: (fields) =>
-                            onLyricsDiagnostic({...fields, 'songId': song.id}),
-                        onClose: () => onShowLyrics(false),
-                      ),
-                    )
-                  : swipeRegion(
-                      GestureDetector(
-                        onTap: () => onShowLyrics(true),
-                        child: Container(
-                          width: coverSize,
-                          height: coverSize,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF211D2A),
-                            borderRadius: playerArtworkRadius,
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: CachedArtworkWidget(
-                            id: song.albumId ?? song.id,
-                            type: song.albumId == null
-                                ? ArtworkType.AUDIO
-                                : ArtworkType.ALBUM,
-                            size: 500,
-                            quality: 100,
-                            artworkWidth: coverSize,
-                            artworkHeight: coverSize,
-                            artworkQuality: FilterQuality.high,
-                            artworkFit: BoxFit.cover,
-                            artworkBorder: BorderRadius.zero,
-                            nullArtworkWidget: const Center(
-                              child: Icon(
-                                Icons.album_rounded,
-                                size: 100,
-                                color: Colors.deepPurpleAccent,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
+              if (visibleButtons.isNotEmpty) ...[
+                SizedBox(height: 6 + extraGap),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    if (visibleButtons.isNotEmpty) ...[
-                      SizedBox(height: 6 + extraGap),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          for (final button in visibleButtons)
-                            switch (button) {
-                              PlayerUtility.lyrics => utilityButton(
-                                icon: Icons.lyrics_outlined,
-                                label: '全画面歌詞',
-                                active: showLyrics,
-                                onPressed: onFullLyrics,
-                              ),
-                              PlayerUtility.sleepTimer => utilityButton(
-                                icon: Icons.timer_outlined,
-                                label: 'スリープタイマー',
-                                active: sleepTimerActive,
-                                onPressed: onSleepTimer,
-                              ),
-                              PlayerUtility.shuffle => utilityButton(
-                                icon: Icons.shuffle,
-                                label: 'シャッフル',
-                                active: shuffleEnabled,
-                                onPressed: onShuffle,
-                              ),
-                              PlayerUtility.repeat => utilityButton(
-                                icon: repeatMode == AudioServiceRepeatMode.one
-                                    ? Icons.repeat_one
-                                    : Icons.repeat,
-                                label: repeatMode == AudioServiceRepeatMode.one
-                                    ? '1曲リピート'
-                                    : repeatMode == AudioServiceRepeatMode.all
-                                    ? '全曲リピート'
-                                    : 'リピートOFF',
-                                active:
-                                    repeatMode != AudioServiceRepeatMode.none,
-                                onPressed: onRepeat,
-                              ),
-                              PlayerUtility.editLyrics => utilityButton(
-                                icon: Icons.edit_note,
-                                label: button.label,
-                                active: false,
-                                onPressed: onEditLyrics == null
-                                    ? null
-                                    : () => onEditLyrics!(song),
-                              ),
-                              PlayerUtility.googleLyrics => utilityButton(
-                                icon: Icons.open_in_new,
-                                label: button.label,
-                                active: false,
-                                onPressed: onGoogleLyricsSearch == null
-                                    ? null
-                                    : () => onGoogleLyricsSearch!(song),
-                              ),
-                              PlayerUtility.inAppLyrics => utilityButton(
-                                icon: Icons.manage_search,
-                                label: button.label,
-                                active: false,
-                                onPressed: onInAppLyricsSearch == null
-                                    ? null
-                                    : () => onInAppLyricsSearch!(song),
-                              ),
-                              PlayerUtility.appearance => utilityButton(
-                                icon: Icons.palette_outlined,
-                                label: button.label,
-                                active: false,
-                                onPressed: onAppearance,
-                              ),
-                              PlayerUtility.queue => utilityButton(
-                                icon: Icons.queue_music_rounded,
-                                label: button.label,
-                                active: false,
-                                onPressed: onQueue,
-                              ),
-                              PlayerUtility.search => utilityButton(
-                                icon: Icons.search,
-                                label: button.label,
-                                active: false,
-                                onPressed: onSearch,
-                              ),
-                              PlayerUtility.settings => utilityButton(
-                                icon: Icons.settings_outlined,
-                                label: button.label,
-                                active: false,
-                                onPressed: onSettings,
-                              ),
-                            },
-                        ],
-                      ),
-                    ],
-                    SizedBox(height: 8 + extraGap),
+                    for (final button in visibleButtons)
+                      switch (button) {
+                        PlayerUtility.lyrics => utilityButton(
+                          icon: Icons.lyrics_outlined,
+                          label: '全画面歌詞',
+                          active: showLyrics,
+                          onPressed: onFullLyrics,
+                        ),
+                        PlayerUtility.sleepTimer => utilityButton(
+                          icon: Icons.timer_outlined,
+                          label: 'スリープタイマー',
+                          active: sleepTimerActive,
+                          onPressed: onSleepTimer,
+                        ),
+                        PlayerUtility.shuffle => utilityButton(
+                          icon: Icons.shuffle,
+                          label: 'シャッフル',
+                          active: shuffleEnabled,
+                          onPressed: onShuffle,
+                        ),
+                        PlayerUtility.repeat => utilityButton(
+                          icon: repeatMode == AudioServiceRepeatMode.one
+                              ? Icons.repeat_one
+                              : Icons.repeat,
+                          label: repeatMode == AudioServiceRepeatMode.one
+                              ? '1曲リピート'
+                              : repeatMode == AudioServiceRepeatMode.all
+                              ? '全曲リピート'
+                              : 'リピートOFF',
+                          active:
+                              repeatMode != AudioServiceRepeatMode.none,
+                          onPressed: onRepeat,
+                        ),
+                        PlayerUtility.editLyrics => utilityButton(
+                          icon: Icons.edit_note,
+                          label: button.label,
+                          active: false,
+                          onPressed: onEditLyrics == null
+                              ? null
+                              : () => onEditLyrics!(song),
+                        ),
+                        PlayerUtility.googleLyrics => utilityButton(
+                          icon: Icons.open_in_new,
+                          label: button.label,
+                          active: false,
+                          onPressed: onGoogleLyricsSearch == null
+                              ? null
+                              : () => onGoogleLyricsSearch!(song),
+                        ),
+                        PlayerUtility.inAppLyrics => utilityButton(
+                          icon: Icons.manage_search,
+                          label: button.label,
+                          active: false,
+                          onPressed: onInAppLyricsSearch == null
+                              ? null
+                              : () => onInAppLyricsSearch!(song),
+                        ),
+                        PlayerUtility.appearance => utilityButton(
+                          icon: Icons.palette_outlined,
+                          label: button.label,
+                          active: false,
+                          onPressed: onAppearance,
+                        ),
+                        PlayerUtility.queue => utilityButton(
+                          icon: Icons.queue_music_rounded,
+                          label: button.label,
+                          active: false,
+                          onPressed: onQueue,
+                        ),
+                        PlayerUtility.search => utilityButton(
+                          icon: Icons.search,
+                          label: button.label,
+                          active: false,
+                          onPressed: onSearch,
+                        ),
+                        PlayerUtility.settings => utilityButton(
+                          icon: Icons.settings_outlined,
+                          label: button.label,
+                          active: false,
+                          onPressed: onSettings,
+                        ),
+                      },
+                  ],
+                ),
+              ],
+              SizedBox(height: 8 + extraGap),
 
-                    swipeRegion(
-                      SizedBox(
-                        width: double.infinity,
-                        child: Text(
-                          song.title,
+              swipeRegion(
+                SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    song.title,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 4),
+
+              swipeRegion(
+                SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        song.artist ?? 'アーティスト不明',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.grey.shade300,
+                          fontSize: 16,
+                        ),
+                      ),
+                      if (song.album != null &&
+                          song.album!.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          song.album!,
                           textAlign: TextAlign.center,
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            height: 1.2,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    swipeRegion(
-                      SizedBox(
-                        width: double.infinity,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              song.artist ?? 'アーティスト不明',
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.grey.shade300,
-                                fontSize: 16,
-                              ),
-                            ),
-                            if (song.album != null &&
-                                song.album!.isNotEmpty) ...[
-                              const SizedBox(height: 5),
-                              Text(
-                                song.album!,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: const Color(0xFFBDB3CB),
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    SizedBox(height: 6 + extraGap),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        IconButton(
-                          tooltip: '前の曲',
-                          onPressed: queueEmpty ? null : onPrevious,
-                          icon: const Icon(Icons.skip_previous_rounded),
-                          iconSize: 40,
-                          style: IconButton.styleFrom(
-                            fixedSize: const Size(52, 48),
-                            padding: EdgeInsets.zero,
-                            foregroundColor: Colors.white,
-                            shape: const StadiumBorder(),
-                          ),
-                        ),
-                        const SizedBox(width: 28),
-                        SizedBox(
-                          width: 88,
-                          height: 88,
-                          child: Listener(
-                            behavior: HitTestBehavior.translucent,
-                            onPointerDown: (event) =>
-                                onPointer('nowPlaying', 'down', event),
-                            onPointerUp: (event) =>
-                                onPointer('nowPlaying', 'up', event),
-                            onPointerCancel: (event) =>
-                                onPointer('nowPlaying', 'cancel', event),
-                            child: FilledButton(
-                              onPressed: loadingTrack ? null : onTogglePlayback,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: accent,
-                                foregroundColor: Colors.white,
-                                shape: const CircleBorder(),
-                                padding: EdgeInsets.zero,
-                              ),
-                              child: loadingTrack
-                                  ? const SizedBox(
-                                      width: 26,
-                                      height: 26,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : StreamBuilder<PlayerState>(
-                                      stream: playerStates,
-                                      builder: (context, snapshot) {
-                                        final playing =
-                                            snapshot.data?.playing ?? false;
-                                        return Icon(
-                                          playing
-                                              ? Icons.pause_rounded
-                                              : Icons.play_arrow_rounded,
-                                          size: 42,
-                                        );
-                                      },
-                                    ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 28),
-                        IconButton(
-                          tooltip: '次の曲',
-                          onPressed: queueEmpty ? null : onNext,
-                          icon: const Icon(Icons.skip_next_rounded),
-                          iconSize: 40,
-                          style: IconButton.styleFrom(
-                            fixedSize: const Size(52, 48),
-                            padding: EdgeInsets.zero,
-                            foregroundColor: Colors.white,
-                            shape: const StadiumBorder(),
+                          style: TextStyle(
+                            color: const Color(0xFFBDB3CB),
+                            fontSize: 13,
                           ),
                         ),
                       ],
-                    ),
+                    ],
+                  ),
+                ),
+              ),
 
-                    SizedBox(height: 8 + extraGap),
-                    seekBar(),
-                    SizedBox(height: 8 + extraGap),
-                    swipeRegion(
-                      SizedBox(
-                        width: double.infinity,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          child: Text(
-                            audioInfo,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFFBDBDBD),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.2,
+              SizedBox(height: 6 + extraGap),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    tooltip: '前の曲',
+                    onPressed: queueEmpty ? null : onPrevious,
+                    icon: const Icon(Icons.skip_previous_rounded),
+                    iconSize: 40,
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size(52, 48),
+                      padding: EdgeInsets.zero,
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
+                    ),
+                  ),
+                  const SizedBox(width: 28),
+                  SizedBox(
+                    width: 88,
+                    height: 88,
+                    child: Listener(
+                      behavior: HitTestBehavior.translucent,
+                      onPointerDown: (event) =>
+                          onPointer('nowPlaying', 'down', event),
+                      onPointerUp: (event) =>
+                          onPointer('nowPlaying', 'up', event),
+                      onPointerCancel: (event) =>
+                          onPointer('nowPlaying', 'cancel', event),
+                      child: FilledButton(
+                        onPressed: loadingTrack ? null : onTogglePlayback,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: Colors.white,
+                          shape: const CircleBorder(),
+                          padding: EdgeInsets.zero,
+                        ),
+                        child: loadingTrack
+                            ? const SizedBox(
+                                width: 26,
+                                height: 26,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : StreamBuilder<PlayerState>(
+                                stream: playerStates,
+                                builder: (context, snapshot) {
+                                  final playing =
+                                      snapshot.data?.playing ?? false;
+                                  return Icon(
+                                    playing
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                    size: 42,
+                                  );
+                                },
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 28),
+                  IconButton(
+                    tooltip: '次の曲',
+                    onPressed: queueEmpty ? null : onNext,
+                    icon: const Icon(Icons.skip_next_rounded),
+                    iconSize: 40,
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size(52, 48),
+                      padding: EdgeInsets.zero,
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
+                    ),
+                  ),
+                ],
+              ),
+
+              SizedBox(height: 8 + extraGap),
+              seekBar(),
+              SizedBox(height: 8 + extraGap),
+              swipeRegion(
+                SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      audioInfo,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFBDBDBD),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.redAccent,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+
+        if (showLyrics) {
+          return Padding(
+            padding: EdgeInsets.only(top: topInset, bottom: 12),
+            child: CustomScrollView(
+              slivers: [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        // Give the lyrics a minimum extent for the fallback
+                        // scroll without measuring its inner lyric list.
+                        child: SizedBox(
+                          width: widthBasedSize,
+                          height: 48,
+                          child: LayoutBuilder(
+                            builder: (context, constraints) => Padding(
+                              // Preserve the top breathing room when the
+                              // lyrics slot has enough height to spare.
+                              padding: EdgeInsets.only(
+                                top: (constraints.maxHeight - 80)
+                                    .clamp(0.0, 48.0)
+                                    .toDouble(),
+                              ),
+                              child: LyricsPanel(
+                                key: ValueKey(song.data),
+                                path: song.data,
+                                reloadToken: lyricsRevision,
+                                onGoogleSearch: onGoogleLyricsSearch == null
+                                    ? null
+                                    : () => onGoogleLyricsSearch!(song),
+                                onSearch: onInAppLyricsSearch == null
+                                    ? null
+                                    : () => onInAppLyricsSearch!(song),
+                                positions: positions,
+                                currentPosition: currentPosition,
+                                onDiagnostic: (fields) =>
+                                    onLyricsDiagnostic({...fields, 'songId': song.id}),
+                                onClose: () => onShowLyrics(false),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
+                      controls,
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
 
-                    if (error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          error!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.redAccent,
-                            fontSize: 12,
-                          ),
+        return SingleChildScrollView(
+          padding: EdgeInsets.only(top: topInset, bottom: 12),
+          child: Column(
+            children: [
+              swipeRegion(
+                GestureDetector(
+                  onTap: () => onShowLyrics(true),
+                  child: Container(
+                    width: coverSize,
+                    height: coverSize,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF211D2A),
+                      borderRadius: playerArtworkRadius,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: CachedArtworkWidget(
+                      id: song.albumId ?? song.id,
+                      type: song.albumId == null
+                          ? ArtworkType.AUDIO
+                          : ArtworkType.ALBUM,
+                      size: 500,
+                      quality: 100,
+                      artworkWidth: coverSize,
+                      artworkHeight: coverSize,
+                      artworkQuality: FilterQuality.high,
+                      artworkFit: BoxFit.cover,
+                      artworkBorder: BorderRadius.zero,
+                      nullArtworkWidget: const Center(
+                        child: Icon(
+                          Icons.album_rounded,
+                          size: 100,
+                          color: Colors.deepPurpleAccent,
                         ),
                       ),
-                  ],
+                    ),
+                  ),
                 ),
               ),
+              controls,
             ],
           ),
         );

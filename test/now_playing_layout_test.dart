@@ -2,11 +2,13 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_music_player/artwork_image_cache.dart';
+import 'package:my_music_player/lyrics_panel.dart';
 import 'package:my_music_player/now_playing_panel.dart';
 import 'package:my_music_player/player_utility_layout.dart';
 import 'package:on_audio_query_pluse/on_audio_query.dart';
 
 void main() {
+  _testLyricsLayout();
   testWidgets('audio format starts visible when the player has room', (
     tester,
   ) async {
@@ -139,4 +141,97 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(artworkImageCache.requestTimeout);
   });
+}
+
+void _testLyricsLayout() {
+  for (final scale in [1.0, 2.0]) {
+    for (final album in [null, 'アルバム名']) {
+      for (final toolCount in [0, 4]) {
+        testWidgets(
+          'lyrics controls fit at scale $scale, album $album, $toolCount tools',
+          (tester) async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = const Size(800, 900);
+            addTearDown(tester.view.resetDevicePixelRatio);
+            addTearDown(tester.view.resetPhysicalSize);
+            const viewportHeight = 620.0;
+            const info = 'FLAC 24bit/96kHz ~3187 kbps';
+            await tester.pumpWidget(
+              MaterialApp(
+                home: MediaQuery(
+                  data: MediaQueryData(
+                    textScaler: TextScaler.linear(scale),
+                    viewPadding: const EdgeInsets.only(top: 24),
+                  ),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: 320,
+                      height: viewportHeight,
+                      child: Material(
+                        child: NowPlayingPanel(
+                          song: SongModel({
+                            '_id': 42,
+                            '_data': '/missing-layout-test.flac',
+                            'title': 'Example',
+                            'artist': 'Artist',
+                            'album': album,
+                          }),
+                          showLyrics: true,
+                          utilityLayout: toolCount == 4
+                              ? const PlayerUtilityLayout()
+                              : PlayerUtilityLayout.fromTools([]),
+                          lyricsRevision: 0,
+                          positions: const Stream.empty(),
+                          currentPosition: () => Duration.zero,
+                          onLyricsDiagnostic: (_) {},
+                          onShowLyrics: (_) {},
+                          swipeRegion: (child) => child,
+                          utilityButton: ({
+                            required icon,
+                            required label,
+                            required active,
+                            required onPressed,
+                          }) => SizedBox(width: 60, height: 48, child: Icon(icon)),
+                          onFullLyrics: () {},
+                          sleepTimerActive: false,
+                          onSleepTimer: () {},
+                          shuffleEnabled: false,
+                          onShuffle: () {},
+                          repeatMode: AudioServiceRepeatMode.none,
+                          onRepeat: () {},
+                          seekBar: () => const SizedBox(
+                            key: ValueKey('lyrics-seek'),
+                            height: 64,
+                          ),
+                          queueEmpty: false,
+                          onPrevious: () {},
+                          onNext: () {},
+                          onPointer: (_, _, _) {},
+                          loadingTrack: false,
+                          onTogglePlayback: () {},
+                          playerStates: const Stream.empty(),
+                          audioInfo: info,
+                          error: null,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pump(const Duration(seconds: 12));
+            await tester.pumpAndSettle();
+
+            expect(find.byType(LyricsPanel), findsOneWidget);
+            expect(
+              tester.getBottomLeft(find.text(info)).dy,
+              lessThanOrEqualTo(viewportHeight),
+            );
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
 }
