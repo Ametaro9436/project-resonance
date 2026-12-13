@@ -36,17 +36,25 @@ But Tonexa is not just an app distributed by a developer. **Project Resonance** 
 
 See [VISION.md](VISION.md) for the full vision and [ROADMAP.md](ROADMAP.md) for the phased plan (Phases 1–4, shared openly from the start; directions, not promises).
 
-We also share the path, not just the results: see the [Development Log](docs/development-log/README.md) for problems we found, what we investigated, and what we learned along the way.
+We also share the path, not just the results: see the [Development Log](docs/development-log/README.md) for problems we found and what we learned, and [Research](docs/research/README.md) for what we are exploring and why.
 
 ### Download
 
-Get the latest APK from the [Releases](https://github.com/Ametaro9436/project-resonance/releases) page.
+Tonexa is available in two forms. Most people should start with the Stable release.
 
-- Version 1.5.0 (latest GitHub release)
+**Stable release (recommended)**
+
+- [Tonexa v1.5.0](https://github.com/Ametaro9436/project-resonance/releases/tag/v1.5.0) — the latest stable GitHub release
 - Package: `com.tonexa.music`
 - Signed with the project's release key. The signing certificate SHA-256 is `CA:D3:4E:B8:23:98:41:EA:CB:2C:2D:82:1A:AE:59:1A:A5:2A:8B:CA:FF:05:7F:14:5D:2A:3D:80:79:F5:85:9C`, so you can verify that an APK really comes from this project.
 
-To install, download the APK on your Android device and open it. Android may ask you to allow installs from your browser or file manager.
+**Dev Preview (for testing and learning)**
+
+- [Tonexa Dev Preview 2026.12.14](https://github.com/Ametaro9436/project-resonance/releases/tag/dev-preview-2026.12.14) — a development build showing work in progress, published as a pre-release
+- Installs alongside the stable app as a separate app (Tonexa Dev, package `com.tonexa.music.dev`). Settings, playlists and lyrics are not shared.
+- Debug-signed and not quality-assured like the stable release. See the release notes for known limitations.
+
+All versions are listed on the [Releases](https://github.com/Ametaro9436/project-resonance/releases) page. To install, download the APK on your Android device and open it. Android may ask you to allow installs from your browser or file manager.
 
 ### Features
 

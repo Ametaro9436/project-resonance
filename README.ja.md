@@ -32,17 +32,25 @@
 
 理念の全文は [VISION.md](VISION.ja.md)、段階的な計画は [ROADMAP.md](ROADMAP.ja.md) を参照してください（Phase 1〜4を最初から公開します。構想であり、実装の確約ではありません）。
 
-完成品だけでなく、完成までの道のりも共有します。見つけた問題、調査したこと、学んだことは[開発記録（Development Log）](docs/development-log/README.ja.md)にまとめています。
+完成品だけでなく、完成までの道のりも共有します。見つけた問題と学んだことは[開発記録（Development Log）](docs/development-log/README.ja.md)に、何を目指して研究しているかは[研究紹介（Research）](docs/research/README.ja.md)にまとめています。
 
 ### ダウンロード
 
-最新版の APK は [Releases](https://github.com/Ametaro9436/project-resonance/releases) ページから取得できます。
+Tonexaには2つの配布形態があります。ほとんどの方は正式版（Stable）から始めてください。
 
-- バージョン 1.5.0（最新の GitHub リリース）
+**正式版 Stable（おすすめ）**
+
+- [Tonexa v1.5.0](https://github.com/Ametaro9436/project-resonance/releases/tag/v1.5.0) — 最新の正式リリース
 - パッケージ名: `com.tonexa.music`
 - プロジェクトの公開用署名鍵で署名されています。署名者証明書の SHA-256 は `CA:D3:4E:B8:23:98:41:EA:CB:2C:2D:82:1A:AE:59:1A:A5:2A:8B:CA:FF:05:7F:14:5D:2A:3D:80:79:F5:85:9C` で、正規の配布物かどうかを確認できます。
 
-インストールは、Android 端末で APK をダウンロードして開いてください。ブラウザやファイル管理アプリからのインストール許可を求められる場合があります。
+**Dev Preview（試験・学習用）**
+
+- [Tonexa Dev Preview 2026.12.14](https://github.com/Ametaro9436/project-resonance/releases/tag/dev-preview-2026.12.14) — 開発過程を体験できる開発版。Pre-releaseとして公開しています
+- 正式版とは別のアプリ（Tonexa Dev、パッケージ名 `com.tonexa.music.dev`）として共存します。設定・プレイリスト・歌詞は共有されません
+- デバッグ署名で、正式版と同じ品質保証はありません。既知の制約はリリースノートをご覧ください
+
+全バージョンは [Releases](https://github.com/Ametaro9436/project-resonance/releases) ページにあります。インストールは、Android 端末で APK をダウンロードして開いてください。ブラウザやファイル管理アプリからのインストール許可を求められる場合があります。
 
 ### 機能
 
