@@ -36,6 +36,8 @@ But Tonexa is not just an app distributed by a developer. **Project Resonance** 
 
 See [VISION.md](VISION.md) for the full vision and [ROADMAP.md](ROADMAP.md) for the phased plan (Phases 1–4, shared openly from the start; directions, not promises).
 
+We also share the path, not just the results: see the [Development Log](docs/development-log/README.md) for problems we found, what we investigated, and what we learned along the way.
+
 ### Download
 
 Get the latest APK from the [Releases](https://github.com/Ametaro9436/project-resonance/releases) page.

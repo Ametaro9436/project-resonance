@@ -32,6 +32,8 @@
 
 理念の全文は [VISION.md](VISION.ja.md)、段階的な計画は [ROADMAP.md](ROADMAP.ja.md) を参照してください（Phase 1〜4を最初から公開します。構想であり、実装の確約ではありません）。
 
+完成品だけでなく、完成までの道のりも共有します。見つけた問題、調査したこと、学んだことは[開発記録（Development Log）](docs/development-log/README.ja.md)にまとめています。
+
 ### ダウンロード
 
 最新版の APK は [Releases](https://github.com/Ametaro9436/project-resonance/releases) ページから取得できます。
