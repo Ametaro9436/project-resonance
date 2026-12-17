@@ -4,7 +4,7 @@ Tonexa is built in the open. This log shares not only finished results, but also
 
 Failures are not manufactured for this log. Only real problems and real trial and error are recorded, within a range that is safe to publish. Confirmed facts and hypotheses are kept separate, and anything not yet verified on a device is marked as such.
 
-From December 16, 2026, we record an entry every day, including days with no finished result: what we did, what we learned, what we still do not know, and what comes next. Changes in how the project appears on GitHub and how third-party evaluations are handled are also shared, in case they help someone else later.
+From December 16, 2026, we record entries including days with no finished result: what we did, what we learned, what we still do not know, and what comes next. On rest days, or days when nothing was done, we simply write nothing—the log must not become a burden. Changes in how the project appears on GitHub and how third-party evaluations are handled are also shared, in case they help someone else later. Entries are generally written at the end of the day.
 
 ## Entries
 

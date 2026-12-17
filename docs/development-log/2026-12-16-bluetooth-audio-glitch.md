@@ -2,7 +2,7 @@
 
 December 16, 2026 / Status: investigating, cause not yet identified
 
-From today, we will record this Development Log daily. Even on days with no finished result, we will leave a record of what we did, what we learned, and what we still do not know.
+From today, we will keep this Development Log including days with no finished result, recording what we did, what we learned, and what we still do not know. On rest days, or days when nothing was done, we will simply write nothing.
 
 ## What we did
 
