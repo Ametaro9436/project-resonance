@@ -4,8 +4,12 @@ Tonexa is built in the open. This log shares not only finished results, but also
 
 Failures are not manufactured for this log. Only real problems and real trial and error are recorded, within a range that is safe to publish. Confirmed facts and hypotheses are kept separate, and anything not yet verified on a device is marked as such.
 
+From December 16, 2026, we record an entry every day, including days with no finished result: what we did, what we learned, what we still do not know, and what comes next. Changes in how the project appears on GitHub and how third-party evaluations are handled are also shared, in case they help someone else later.
+
 ## Entries
 
+- [Free-tier limits and a third-party evaluation](2026-12-17-actions-quota-and-third-party-evaluation.md) — December 17, 2026
+- [The day our Bluetooth glitch hypotheses kept falling apart](2026-12-16-bluetooth-audio-glitch.md) — December 16, 2026
 - [Fixing clipped audio info on the lyrics screen](2026-12-14-lyrics-clipping.md) — December 14, 2026
 
 Japanese versions are available with the `.ja.md` suffix.
