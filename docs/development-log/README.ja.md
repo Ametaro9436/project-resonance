@@ -8,6 +8,9 @@ Tonexaは、完成した成果物だけでなく、完成までの道のりも�
 
 ## 記事一覧
 
+- [AI同士の予備通信実験をした日](2026-12-28-mek-round-trip.ja.md) — 2026年12月28日
+- [Tonexaの4層構想を言葉にしてみた日](2026-12-21-four-layer-concept.ja.md) — 2026年12月21日
+- [AI間の情報継承で見つかった課題と、小さな改善](2026-12-21-information-inheritance.ja.md) — 2026年12月21日
 - [無料枠と第三者評価の日](2026-12-17-actions-quota-and-third-party-evaluation.ja.md) — 2026年12月17日
 - [Bluetooth音声異常の仮説が次々に崩れた日](2026-12-16-bluetooth-audio-glitch.ja.md) — 2026年12月16日
 - [歌詞表示で音源情報が見切れる問題を直した記録](2026-12-14-lyrics-clipping.ja.md) — 2026年12月14日

@@ -8,6 +8,9 @@ From December 16, 2026, we record entries including days with no finished result
 
 ## Entries
 
+- [A preliminary communication experiment between AIs](2026-12-28-mek-round-trip.md) — December 28, 2026
+- [Putting Tonexa's four-layer concept into words](2026-12-21-four-layer-concept.md) — December 21, 2026
+- [What we found about information inheritance between AIs, and a small improvement](2026-12-21-information-inheritance.md) — December 21, 2026
 - [Free-tier limits and a third-party evaluation](2026-12-17-actions-quota-and-third-party-evaluation.md) — December 17, 2026
 - [The day our Bluetooth glitch hypotheses kept falling apart](2026-12-16-bluetooth-audio-glitch.md) — December 16, 2026
 - [Fixing clipped audio info on the lyrics screen](2026-12-14-lyrics-clipping.md) — December 14, 2026
