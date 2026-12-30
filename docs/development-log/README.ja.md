@@ -8,6 +8,7 @@ Tonexaは、完成した成果物だけでなく、完成までの道のりも�
 
 ## 記事一覧
 
+- [通信実験から実際の共同開発へ進んだ日](2026-12-30-communication-to-collaboration.ja.md) — 2026年12月30日
 - [AI同士の予備通信実験をした日](2026-12-28-mek-round-trip.ja.md) — 2026年12月28日
 - [Tonexaの4層構想を言葉にしてみた日](2026-12-21-four-layer-concept.ja.md) — 2026年12月21日
 - [AI間の情報継承で見つかった課題と、小さな改善](2026-12-21-information-inheritance.ja.md) — 2026年12月21日
