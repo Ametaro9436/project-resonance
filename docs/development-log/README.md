@@ -8,6 +8,7 @@ From December 16, 2026, we record entries including days with no finished result
 
 ## Entries
 
+- [Choosing Not to Automate — AI Delegation and the Principle of Least Privilege](2027-01-01-choosing-not-to-automate.md) — January 1, 2027
 - [From a communication experiment to real collaboration](2026-12-30-communication-to-collaboration.md) — December 30, 2026
 - [A preliminary communication experiment between AIs](2026-12-28-mek-round-trip.md) — December 28, 2026
 - [Putting Tonexa's four-layer concept into words](2026-12-21-four-layer-concept.md) — December 21, 2026

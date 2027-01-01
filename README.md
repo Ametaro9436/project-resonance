@@ -20,6 +20,10 @@
 
 ## English
 
+> **Current status** (see [STATUS](STATUS.md) for details)
+> - Stable: v1.5.0 (recommended) / Dev Preview: 2026.12.14 (for testing and learning)
+> - Phase 1 (Foundation) is in progress, with part of Phase 2 (Personalization) already released. Not yet distributed on Google Play.
+
 ### What is Tonexa?
 
 **Tonexa** is a music player for Android, built with Flutter. Its name combines **Tone** (the character of sound) with **Nexus** (connection), with a nod to the Android devices that preceded Google Pixel. Tonexa is **not limited to Pixel devices**.
@@ -58,17 +62,13 @@ All versions are listed on the [Releases](https://github.com/Ametaro9436/project
 
 ### Features
 
-- Local music playback, library and search
-- Playback queue and playlists
-- Local lyrics with synchronized display and editing
-- Lyrics backup and export
-- Appearance settings: Liquid Glass, pure black and album-art backgrounds
-- Accent color: six colors to choose from
-- Quick Tools: choose up to four of eleven buttons for the Now Playing screen, in your order
-- UI modes: Original / Simple / Advanced presets switch your layout at once; tweak it and it becomes Custom
-- Bottom navigation: reorder tabs, or show and hide them (Settings always stays)
-- Lyrics search button: search lyrics on Google from the lyrics view
-- Adjustable feedback message display time
+Highlights only. See [STATUS](STATUS.md#implemented-features) for the full list and which features are in Stable versus the Dev Preview.
+
+- Local music playback, library and search; playback queue and playlists
+- Local lyrics with synchronized display and editing; lyrics backup and export
+- Appearance settings (Liquid Glass, pure black, album-art backgrounds) and six accent colors
+- Quick Tools (up to four of eleven buttons) and UI modes (Original / Simple / Advanced, Custom)
+- Bottom-navigation reordering and show/hide
 
 Tonexa plays music stored on your device. It does not provide music downloading or an online lyrics service.
 
@@ -88,7 +88,7 @@ The source code of this release is published in this repository. Development con
 
 ### Status
 
-Phase 1 (Foundation): the latest release is v1.5.0. Features and stability will improve step by step. Google Play distribution is not available yet and may be considered in a later phase.
+Current progress is summarized in [STATUS](STATUS.md).
 
 ### Licensing
 
