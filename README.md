@@ -21,7 +21,7 @@
 ## English
 
 > **Current status** (see [STATUS](STATUS.md) for details)
-> - Stable: v1.5.0 (recommended) / Dev Preview: 2026.12.14 (for testing and learning)
+> - Stable: v1.5.1 (recommended) / Dev Preview: 2026.12.14 (for testing and learning)
 > - Phase 1 (Foundation) is in progress, with part of Phase 2 (Personalization) already released. Not yet distributed on Google Play.
 
 ### What is Tonexa?
@@ -48,7 +48,7 @@ Tonexa is available in two forms. Most people should start with the Stable relea
 
 **Stable release (recommended)**
 
-- [Tonexa v1.5.0](https://github.com/Ametaro9436/project-resonance/releases/tag/v1.5.0) — the latest stable GitHub release
+- [Tonexa v1.5.1](https://github.com/Ametaro9436/project-resonance/releases/tag/v1.5.1) — the latest stable GitHub release
 - Package: `com.tonexa.music`
 - Signed with the project's release key. The signing certificate SHA-256 is `CA:D3:4E:B8:23:98:41:EA:CB:2C:2D:82:1A:AE:59:1A:A5:2A:8B:CA:FF:05:7F:14:5D:2A:3D:80:79:F5:85:9C`, so you can verify that an APK really comes from this project.
 
@@ -65,7 +65,7 @@ All versions are listed on the [Releases](https://github.com/Ametaro9436/project
 Highlights only. See [STATUS](STATUS.md#implemented-features) for the full list and which features are in Stable versus the Dev Preview.
 
 - Local music playback, library and search; playback queue and playlists
-- Local lyrics with synchronized display and editing; lyrics backup and export
+- Local lyrics with synchronized display and editing; backup and restore for lyrics, settings and playlists
 - Appearance settings (Liquid Glass, pure black, album-art backgrounds) and six accent colors
 - Quick Tools (up to four of eleven buttons) and UI modes (Original / Simple / Advanced, Custom)
 - Bottom-navigation reordering and show/hide

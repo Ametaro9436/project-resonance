@@ -1,3 +1,5 @@
+import 'dart:ui' show CheckedState;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_music_player/operation_message.dart';
@@ -57,7 +59,7 @@ void main() {
           '下部ナビを初期配置に戻す',
           '操作メッセージの表示時間',
         ],
-        '歌詞・データ': ['自動検索設定', '歌詞をバックアップ', '歌詞を復元'],
+        '歌詞・データ': ['自動検索設定'],
         'その他・アプリ情報': ['プラグイン', 'UIカスタマイズ', 'オープンソースライセンス'],
       };
 
@@ -87,6 +89,52 @@ void main() {
           expect(find.text('設定'), findsOneWidget);
         }
       }
+      await tester.scrollUntilVisible(find.text('バックアップ'), -120);
+      await show(find.text('バックアップ'));
+      await tester.tap(find.text('バックアップ'));
+      await tester.pumpAndSettle();
+      final save = find.widgetWithText(FilledButton, 'バックアップを保存');
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      for (final label in ['歌詞', 'プレイリスト']) {
+        final tile = find.widgetWithText(CheckboxListTile, label);
+        await show(tile);
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        expect(tester.widget<CheckboxListTile>(tile).value, isTrue);
+        expect(
+          tester
+              .getSemantics(tile)
+              .getSemanticsData()
+              .flagsCollection
+              .isChecked,
+          CheckedState.isTrue,
+        );
+      }
+      expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+      final all = find.widgetWithText(CheckboxListTile, 'すべて');
+      await show(all);
+      expect(tester.widget<CheckboxListTile>(all).value, isNull);
+      await tester.tap(all);
+      await tester.pumpAndSettle();
+      expect(tester.widget<CheckboxListTile>(all).value, isTrue);
+      expect(
+        tester.getSemantics(all).getSemanticsData().flagsCollection.isChecked,
+        CheckedState.isTrue,
+      );
+      for (final label in ['歌詞', '設定', 'プレイリスト']) {
+        final tile = find.widgetWithText(CheckboxListTile, label);
+        await show(tile);
+        expect(tester.widget<CheckboxListTile>(tile).value, isTrue);
+      }
+      await tester.scrollUntilVisible(all, -120);
+      await show(all);
+      await tester.tap(all);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await show(find.text('復元'));
       expect(tester.takeException(), isNull);
       semantics.dispose();
     },

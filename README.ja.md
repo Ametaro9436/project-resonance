@@ -17,7 +17,7 @@
 ---
 
 > **現在の状況**（詳細は[現在地（STATUS）](STATUS.ja.md)へ）
-> - 正式版 Stable: v1.5.0（おすすめ）／ Dev Preview: 2026.12.14（試験・学習用）
+> - 正式版 Stable: v1.5.1（おすすめ）／ Dev Preview: 2026.12.14（試験・学習用）
 > - Phase 1（基盤）を進めながら、Phase 2（個性）の一部を公開済み。Google Playでの配布はまだ行っていません。
 
 ### Tonexaとは？
@@ -44,7 +44,7 @@ Tonexaには2つの配布形態があります。ほとんどの方は正式版�
 
 **正式版 Stable（おすすめ）**
 
-- [Tonexa v1.5.0](https://github.com/Ametaro9436/project-resonance/releases/tag/v1.5.0) — 最新の正式リリース
+- [Tonexa v1.5.1](https://github.com/Ametaro9436/project-resonance/releases/tag/v1.5.1) — 最新の正式リリース
 - パッケージ名: `com.tonexa.music`
 - プロジェクトの公開用署名鍵で署名されています。署名者証明書の SHA-256 は `CA:D3:4E:B8:23:98:41:EA:CB:2C:2D:82:1A:AE:59:1A:A5:2A:8B:CA:FF:05:7F:14:5D:2A:3D:80:79:F5:85:9C` で、正規の配布物かどうかを確認できます。
 
@@ -61,7 +61,7 @@ Tonexaには2つの配布形態があります。ほとんどの方は正式版�
 代表的な機能です。全量と、正式版／Dev Previewの区別は[現在地（STATUS）](STATUS.ja.md#実装済み機能)をご覧ください。
 
 - ローカル音楽の再生、ライブラリ、検索、再生キューとプレイリスト
-- ローカル歌詞の同期表示と編集、歌詞のバックアップとエクスポート
+- ローカル歌詞の同期表示と編集、歌詞・設定・プレイリストのバックアップと復元
 - 外観設定（Liquid Glass、ピュアブラック、アルバムアート背景）とアクセントカラー6色
 - Quick Tools（候補11個から最大4個）とUIモード（Original / Simple / Advanced、カスタム）
 - 下部ナビゲーションの並び替えと表示・非表示

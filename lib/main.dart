@@ -25,6 +25,7 @@ import 'lyrics_panel.dart';
 import 'lyrics_editor_page.dart';
 import 'lyrics_search_page.dart';
 import 'lyrics_preferences.dart';
+import 'player_backup.dart';
 import 'player_settings_page.dart';
 import 'player_utility_painter.dart';
 import 'player_artwork_background.dart';
@@ -1944,6 +1945,18 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
         await layout.save();
         if (mounted) setState(() => _utilityLayout = layout);
       },
+      onBackupRestored: (backup) async {
+        if (backup.hasSettings) {
+          await _loadAppearance();
+          await _loadUtilityLayout();
+          await _loadNavigationLayout();
+          await _loadMessageDuration();
+        }
+        if (backup.playlists != null) await _loadPlaylists();
+        if (mounted && backup.lyrics != null) {
+          setState(() => _lyricsRevision++);
+        }
+      },
       returnsToPlayer: _showNowPlaying,
       songs: List<SongModel>.of(_songs),
       onPlay: _playFromLyricsManagement,
@@ -2183,7 +2196,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
 
   // プレイリスト名と曲IDを端末内に保存する
   final Map<String, List<int>> _playlists = {};
-  static const String _playlistsStorageKey = 'my_music_player_playlists_v1';
+  static const String _playlistsStorageKey = PlayerBackup.playlistKey;
 
   @override
   void initState() {

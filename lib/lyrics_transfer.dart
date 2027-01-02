@@ -1,10 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
-import 'lyrics_database.dart';
 import 'local_lyrics.dart';
 
 class LyricsTransfer {
@@ -26,23 +23,16 @@ class LyricsTransfer {
     }
   }
 
-  static Future<bool> saveFile(String name, String raw, String mime) async {
+  static Future<bool> saveFile(String name, String raw, String mime, {bool suggestMusic = false}) async {
     final directory = await (await getTemporaryDirectory()).createTemp('lyrics_');
     try {
       final file = await File('${directory.path}/export').writeAsString(raw, flush: true);
       return await const MethodChannel('music_player/document').invokeMethod<bool>('save', {
-        'path': file.path, 'name': name, 'mime': mime,
+        'path': file.path, 'name': name, 'mime': mime, 'suggestMusic': suggestMusic,
       }) ?? false;
     } finally {
       await directory.delete(recursive: true);
     }
-  }
-
-  static Future<bool> backup() async {
-    final rows = await LyricsDatabase.instance.backupRows();
-    final raw = jsonEncode({'format': 'music-player-lyrics', 'version': 1, 'rows': rows});
-    if (utf8.encode(raw).length > maxBackupBytes) throw const FormatException('Backup too large');
-    return saveFile('lyrics-backup.json', raw, 'application/json');
   }
 
   static List<Map<String, Object?>> decodeBackup(String raw, Set<String> allowedPaths) {
@@ -64,25 +54,5 @@ class LyricsTransfer {
       rows.add({for (final key in ['path','file_size','modified_ms','raw','source','updated_ms']) key: row[key]});
     }
     return rows;
-  }
-
-  static Future<int?> restore(BuildContext context, Set<String> allowedPaths) async {
-    final result = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['json']);
-    if (result.isEmpty || !context.mounted) return null;
-    final path = result.single.path;
-    if (path == null) throw const FormatException('Missing file');
-    final raw = await readUtf8File(File(path), maxBackupBytes);
-    final rows = decodeBackup(raw, allowedPaths);
-    if (!context.mounted) return null;
-    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('歌詞バックアップを復元'),
-      content: Text('対象候補: ${rows.length} 曲。音源のパス・サイズ・更新日時が一致し、保存歌詞がない曲だけ復元します。'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('キャンセル')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('復元')),
-      ],
-    ));
-    if (confirmed != true) return null;
-    return LyricsDatabase.instance.restoreRows(rows);
   }
 }

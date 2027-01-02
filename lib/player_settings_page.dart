@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:on_audio_query_pluse/on_audio_query.dart';
 import 'lyrics_preferences.dart';
-import 'lyrics_transfer.dart';
+import 'player_backup.dart';
 import 'player_appearance.dart';
 import 'operation_message.dart';
 import 'player_navigation.dart';
@@ -13,7 +13,7 @@ enum _SettingsCategory {
   easy('かんたん設定', 'UIモード', Icons.tune),
   appearance('表示・外観', 'カラー、Liquid Glass、背景', Icons.palette_outlined),
   controls('操作・配置', '再生画面のボタン、下部ナビ、操作メッセージ', Icons.dashboard_customize_outlined),
-  lyrics('歌詞・データ', '自動検索、バックアップ・復元', Icons.lyrics_outlined);
+  lyrics('歌詞・データ', '歌詞の自動検索', Icons.lyrics_outlined);
 
   const _SettingsCategory(this.title, this.description, this.icon);
 
@@ -38,6 +38,7 @@ class PlayerSettingsPage extends StatefulWidget {
     required this.songs,
     required this.onPlay,
     required this.onAppearanceChanged,
+    this.onBackupRestored,
   });
   final PlayerAppearance appearance;
   final PlayerUtilityLayout utilityLayout;
@@ -48,6 +49,7 @@ class PlayerSettingsPage extends StatefulWidget {
   final Future<void> Function(PlayerUtilityLayout) onUtilityLayoutChanged;
   final Future<void> Function(PlayerUtilityLayout, PlayerNavigationLayout)
       onUiLayoutsChanged;
+  final Future<void> Function(BackupRestore)? onBackupRestored;
   final bool returnsToPlayer;
   final bool appearanceOnly;
   final List<SongModel> songs;
@@ -297,17 +299,134 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
     );
   }
 
-  Future<void> _transfer(bool restore) async {
+  Future<void> _transfer(BuildContext context, bool restore) async {
+    if (_busy) return;
     _updateSettings(() => _busy = true);
     try {
-      if (restore) {
-        final count = await LyricsTransfer.restore(context, widget.songs.map((s) => s.data).toSet());
-        if (count != null) _message('$count 曲の歌詞を復元しました');
-      } else {
-        if (await LyricsTransfer.backup()) _message('バックアップを保存しました');
+      final raw = restore ? await PlayerBackup.pick() : null;
+      if (!context.mounted || (restore && raw == null)) return;
+      final available = raw == null
+          ? BackupScope.values.toSet()
+          : PlayerBackup.availableSections(raw);
+      final selected = <BackupScope>{};
+      final sections = await Navigator.of(context).push<Set<BackupScope>>(
+        MaterialPageRoute(
+          builder: (context) => StatefulBuilder(
+            builder: (context, update) => Scaffold(
+              appBar: AppBar(title: Text(restore ? '復元' : 'バックアップ')),
+              body: SafeArea(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(restore ? '復元する項目を選択' : 'バックアップする項目を選択'),
+                    if (!restore)
+                      CheckboxListTile(
+                        title: const Text('すべて'),
+                        tristate: true,
+                        value: selected.length == available.length
+                            ? true
+                            : selected.isEmpty
+                                ? false
+                                : null,
+                        onChanged: (_) => update(() {
+                          if (selected.length == available.length) {
+                            selected.clear();
+                          } else {
+                            selected.addAll(available);
+                          }
+                        }),
+                      ),
+                    for (final section in BackupScope.values)
+                      CheckboxListTile(
+                        title: Text(section.label),
+                        subtitle: available.contains(section)
+                            ? null
+                            : const Text('ファイルに含まれていません'),
+                        value: selected.contains(section),
+                        onChanged: available.contains(section)
+                            ? (checked) => update(() {
+                                  if (checked == true) {
+                                    selected.add(section);
+                                  } else {
+                                    selected.remove(section);
+                                  }
+                                })
+                            : null,
+                      ),
+                    if (!restore)
+                      const Text('ファイルには音源のパスが含まれる場合があります。'),
+                    FilledButton(
+                      onPressed: selected.isEmpty
+                          ? null
+                          : () => Navigator.pop(context, Set.of(selected)),
+                      child: Text(restore ? '復元内容を確認' : 'バックアップを保存'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      if (sections == null || !context.mounted) return;
+      if (raw == null) {
+        if (await PlayerBackup.save(sections, widget.songs) && mounted) {
+          _message('バックアップを保存しました');
+        }
+        return;
       }
+      final backup = PlayerBackup.decode(raw, sections, widget.songs);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('バックアップを復元'),
+          content: SingleChildScrollView(
+            child: Text([
+              if (backup.lyrics case final rows?)
+                '歌詞: ${rows.length} 曲が候補です。同じ音源で、保存歌詞がない曲に追加します。',
+              if (backup.hasSettings) '設定: バックアップに含まれる項目を置き換えます。',
+              if (backup.playlists case final lists?)
+                'プレイリスト: ${lists.length} 件を追加します。同名で内容が異なる場合は別名にします。見つからない音源は ${backup.missingTracks} 件です。',
+            ].join('\n')),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('復元'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted || !context.mounted) return;
+      final count = await backup.apply();
+      await widget.onBackupRestored?.call(backup);
+      if (!mounted) return;
+      if (backup.hasSettings) {
+        final appearance = await PlayerAppearance.load();
+        final utility = await PlayerUtilityLayout.load();
+        final navigation = await PlayerNavigationLayout.load();
+        final duration = await OperationMessageDuration.load();
+        if (!mounted) return;
+        _updateSettings(() {
+          _appearance = _savedAppearance = appearance;
+          _utilityLayout = utility;
+          _navigationLayout = navigation;
+          _messageDuration = duration;
+        });
+      }
+      _message(count == null ? '復元しました' : '復元しました（歌詞 $count 曲）');
+    } on BackupRollbackException {
+      if (mounted) _message('復元に失敗し、一部のデータを元に戻せませんでした');
+    } on FormatException {
+      if (mounted) _message('ファイルの形式または選んだ項目を確認してください');
     } catch (_) {
-      _message(restore ? '復元できませんでした' : 'バックアップを保存できませんでした');
+      if (mounted) {
+        _message(restore ? '復元できませんでした' : 'バックアップを保存できませんでした');
+      }
     } finally {
       if (mounted) _updateSettings(() => _busy = false);
     }
@@ -552,14 +671,6 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
       ListTile(leading: const Icon(Icons.search), title: const Text('自動検索設定'),
         enabled: !_busy, trailing: const Icon(Icons.chevron_right),
         onTap: () => LyricsPreferences.showSettings(context)),
-      const Divider(),
-      const ListTile(title: Text('バックアップ・復元')),
-      ListTile(leading: const Icon(Icons.save_alt), title: const Text('歌詞をバックアップ'),
-        subtitle: const Text('歌詞本文と音源のパスを含む JSON を選択した場所に保存'),
-        enabled: !_busy, onTap: () => _transfer(false)),
-      ListTile(leading: const Icon(Icons.restore), title: const Text('歌詞を復元'),
-        subtitle: const Text('バックアップファイルを選択'),
-        enabled: !_busy, onTap: () => _transfer(true)),
   ];
 
   Widget _buildSettingsPage(BuildContext context) => Scaffold(
@@ -582,6 +693,20 @@ class _PlayerSettingsPageState extends State<PlayerSettingsPage> {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => _openCategory(category),
         ),
+      ListTile(
+        leading: const Icon(Icons.save_alt),
+        title: const Text('バックアップ'),
+        subtitle: const Text('歌詞・設定・プレイリストを保存'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: _busy ? null : () => _transfer(context, false),
+      ),
+      ListTile(
+        leading: const Icon(Icons.restore),
+        title: const Text('復元'),
+        subtitle: const Text('バックアップファイルから復元'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: _busy ? null : () => _transfer(context, true),
+      ),
       const Divider(),
       _categoryHeading(context, 'その他・アプリ情報'),
       ListTile(

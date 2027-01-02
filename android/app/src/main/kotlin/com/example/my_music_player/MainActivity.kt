@@ -2,6 +2,9 @@ package com.example.my_music_player
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.DocumentsContract
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -10,6 +13,7 @@ import java.io.File
 class MainActivity : AudioServiceActivity() {
     private var pending: MethodChannel.Result? = null
     private var source: String? = null
+    private var backupSave = false
     private val saveRequest = 7314
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -29,11 +33,19 @@ class MainActivity : AudioServiceActivity() {
                     } else {
                         pending = result
                         source = path
+                        backupSave = call.argument<Boolean>("suggestMusic") == true
                         try {
                             startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                                 addCategory(Intent.CATEGORY_OPENABLE)
                                 type = mime
                                 putExtra(Intent.EXTRA_TITLE, name)
+                                if (backupSave && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                                    !getPreferences(MODE_PRIVATE).getBoolean("backup_saved", false)) {
+                                    putExtra(
+                                        DocumentsContract.EXTRA_INITIAL_URI,
+                                        Uri.parse("content://com.android.externalstorage.documents/document/primary%3AMusic")
+                                    )
+                                }
                             }, saveRequest)
                         } catch (e: Exception) {
                             pending = null
@@ -50,6 +62,7 @@ class MainActivity : AudioServiceActivity() {
         if (requestCode != saveRequest) return
         val result = pending ?: return
         val path = source
+        val isBackup = backupSave
         pending = null
         source = null
         val uri = data?.data
@@ -74,7 +87,10 @@ class MainActivity : AudioServiceActivity() {
                         ?: throw IllegalStateException("Cannot open output")
                     output.use { input.copyTo(it) }
                 }
-                runOnUiThread { result.success(true) }
+                runOnUiThread {
+                    if (isBackup) getPreferences(MODE_PRIVATE).edit().putBoolean("backup_saved", true).apply()
+                    result.success(true)
+                }
             } catch (e: Exception) {
                 runOnUiThread { result.error("WRITE", "Cannot save document", null) }
             }
