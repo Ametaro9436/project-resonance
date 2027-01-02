@@ -8,6 +8,7 @@ Tonexaは、完成した成果物だけでなく、完成までの道のりも�
 
 ## 記事一覧
 
+- [連携が回り始めた日 — バックアップとv1.5.1](2027-01-02-handoffs-started-working.ja.md) — 2027年1月2日
 - [自動化しないという選択 — AIへの権限委任と最小権限の考え方](2027-01-01-choosing-not-to-automate.ja.md) — 2027年1月1日
 - [通信実験から実際の共同開発へ進んだ日](2026-12-30-communication-to-collaboration.ja.md) — 2026年12月30日
 - [AI同士の予備通信実験をした日](2026-12-28-mek-round-trip.ja.md) — 2026年12月28日
